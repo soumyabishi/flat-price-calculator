@@ -146,7 +146,72 @@ const trades: Trade[] = [
         </ul>
       </section>
 
+      <section class="rounded-xl border border-default p-4 sm:p-5">
+        <h2 class="text-lg font-bold text-highlighted mb-3 flex items-center gap-2">
+          <UIcon name="i-ph-house-line" class="size-5 text-primary" />Furnishing extras — curtains & the main door
+        </h2>
+
+        <div class="mb-5">
+          <h3 class="font-semibold text-highlighted mb-2 text-sm uppercase tracking-wide">Curtains — don't buy on color alone</h3>
+          <p class="text-sm text-muted mb-2">
+            Fabric matters far more than the shade. The shopkeeper says "solid hai, le lo" — that's how a
+            wrong curtain gets bought.
+          </p>
+          <ul class="space-y-2.5 text-sm">
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">Zero-light blackout:</strong> take <strong class="text-highlighted">3-pass blackout fabric</strong> — three bonded layers let in no light and block heat too. Pick <strong class="text-highlighted">250–400 GSM</strong>. It's the fabric hotels use for exactly this reason.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">On a tighter budget:</strong> quality blackout fabric, then <strong class="text-highlighted">polyester-cotton</strong> — cheap, long-lasting, low-maintenance and easy to find.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">Layer a sheer behind the blackout:</strong> for times you want light but not full daylight — sheer at <strong class="text-highlighted">50–100 GSM</strong>, on a double track or rod. Doubles the premium look too.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">Durability check — Martindale:</strong> take fabric with a <strong class="text-highlighted">Martindale value of 20,000+</strong> (hotel fabrics run 30,000–35,000). It stays the same curtains for 20–30 years without fading or losing the blackout.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">Go branded:</strong> D'Decor, Raymond, Spaces — they carry real printed specifications; local shops claim them instead.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="font-semibold text-highlighted mb-2 text-sm uppercase tracking-wide">Main door — the one door not to economize on</h3>
+          <p class="text-sm text-muted mb-2">
+            Save on the inner doors (flush or WPC) — but for the main door, security only looks one way
+            as risk keeps rising.
+          </p>
+          <ul class="space-y-2.5 text-sm">
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">A steel main door is the best main door:</strong> no termite, no water damage, and it looks premium next to any other door type.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-warning-circle" class="size-5 text-warning shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">The one drawback is initial cost</strong> — it's pricier than the alternatives. Security is exactly the place where cheaper costs back.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">It must be a company-made door:</strong> Tata Pravesh (great designs too), Godrej, Shakti. You get security, designs and life — a local market door at half the rate can come with paint peeling off and no guarantee of the iron's quality.</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <footer class="mt-10 text-center text-xs text-muted">
+        Furnishing tips from
+        <a
+          href="https://www.youtube.com/watch?v=7joGPq8qcrg"
+          target="_blank"
+          rel="noopener"
+          class="text-primary hover:underline"
+        >this YouTube guide on furnishing mistakes</a> ·
         <NuxtLink to="/guide" class="text-primary hover:underline">More buying guides</NuxtLink>
       </footer>
     </UContainer>

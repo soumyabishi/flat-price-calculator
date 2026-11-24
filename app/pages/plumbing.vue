@@ -82,10 +82,41 @@ const total = computed(() => Math.max(1, points.value) * 600)
             </li>
           </ul>
         </section>
+
+        <section>
+          <h2 class="text-lg font-bold text-highlighted mb-3 flex items-center gap-2">
+            <UIcon name="i-ph-shower" class="size-5 text-primary" />Showers — the branded vs lookalike trap
+          </h2>
+          <ul class="space-y-2.5 text-sm">
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-warning-circle" class="size-5 text-warning shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">Local lookalikes cost ₹1,500–2,000, branded ones ₹5,000–8,000</strong> — and it's tempting to think the brand is just selling a name. That's the mistake.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-warning-circle" class="size-5 text-warning shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">The lookalikes fail fast:</strong> with high wall pressure or a pressure pump behind them, they will leak — that much is guaranteed. The plastic is third-quality, and the nozzle points start clogging or shutting — some stay closed, some flow.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">Buy branded (Jaquar, Kohler, Grohe or similar),</strong> preferably a good overhead shower — it won't leak, its parts are good quality and the pressure stays maintained.</span>
+            </li>
+            <li class="flex gap-2.5">
+              <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+              <span><strong class="text-highlighted">Check the written specs</strong> before buying: liters per minute of flow and the pressure it can withstand. Local market showers look the same — but carry no real specification.</span>
+            </li>
+          </ul>
+        </section>
       </div>
 
       <footer class="mt-10 text-center text-xs text-muted">
         Rates are indicative Indian metro pricing ·
+        <a
+          href="https://www.youtube.com/watch?v=7joGPq8qcrg"
+          target="_blank"
+          rel="noopener"
+          class="text-primary hover:underline"
+        >this YouTube guide on furnishing mistakes</a>
+        ·
         <NuxtLink to="/interiors" class="text-primary hover:underline">All interior guides</NuxtLink>
       </footer>
     </UContainer>

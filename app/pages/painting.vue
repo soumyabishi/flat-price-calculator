@@ -110,10 +110,62 @@ const fullPackage = computed(() => Math.max(1, area.value) * 26)
             description="Quotes vary wildly because contractors quietly downgrade paint brand or drop a putty coat. Insist on sealed putty buckets and named paint brands (Asian, Berger, Dulux) in the quote."
           />
         </section>
+
+        <section>
+          <h2 class="text-lg font-bold text-highlighted mb-3 flex items-center gap-2">
+            <UIcon name="i-ph-drop-half-bottom" class="size-5 text-primary" />Washable paint — where to spend, and on which brand
+          </h2>
+          <p class="text-sm text-muted mb-3">
+            People paint the whole house the same. But high-traffic areas — the hall, passages with
+            stairs, children's rooms — get hands, scuffs and stains on the walls, and nobody repaints for
+            4–6 years. Paint those areas washable: its life is 6–7 years and the budget stays in control.
+            Low-use areas can stay normal paint.
+          </p>
+          <div class="overflow-x-auto rounded-xl border border-default">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-default bg-elevated/40">
+                  <th class="text-left py-2.5 px-4 font-medium text-muted">Pick</th>
+                  <th class="text-left py-2.5 px-4 font-medium text-muted">Product</th>
+                  <th class="text-left py-2.5 px-4 font-medium text-muted">Known for</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="border-b border-default/50">
+                  <td class="py-2.5 px-4 font-medium">Budget washable</td>
+                  <td class="py-2.5 px-4">Asian Paints Tractor Emulsion (washable)</td>
+                  <td class="py-2.5 px-4 text-muted">Handles everyday stains at an entry-level price</td>
+                </tr>
+                <tr class="border-b border-default/50">
+                  <td class="py-2.5 px-4 font-medium">A step up</td>
+                  <td class="py-2.5 px-4">Nerolac Beauty Gold (washable)</td>
+                  <td class="py-2.5 px-4 text-muted">Better finish while staying budget-friendly</td>
+                </tr>
+                <tr class="border-b border-default/50">
+                  <td class="py-2.5 px-4 font-medium">Better still</td>
+                  <td class="py-2.5 px-4">Berger Easy Clean</td>
+                  <td class="py-2.5 px-4 text-muted">Washable + water-resistant, with a 6–7 year company warranty</td>
+                </tr>
+                <tr>
+                  <td class="py-2.5 px-4 font-medium">Best of the set</td>
+                  <td class="py-2.5 px-4">Asian Paints Royale (Smart Clean series)</td>
+                  <td class="py-2.5 px-4 text-muted">Premium washable walls that clean and stay like new</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       <footer class="mt-10 text-center text-xs text-muted">
         Rates are indicative Indian metro pricing ·
+        <a
+          href="https://www.youtube.com/watch?v=7joGPq8qcrg"
+          target="_blank"
+          rel="noopener"
+          class="text-primary hover:underline"
+        >this YouTube guide on furnishing mistakes</a>
+        ·
         <NuxtLink to="/interiors" class="text-primary hover:underline">All interior guides</NuxtLink>
       </footer>
     </UContainer>

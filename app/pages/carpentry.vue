@@ -327,6 +327,107 @@ const plywoodExample = computed(() => Math.round(42 * 900))
 
         <section>
           <h2 class="text-lg font-bold text-highlighted mb-3 flex items-center gap-2">
+            <UIcon name="i-ph-bed" class="size-5 text-primary" />Furniture buying — bed, mattress & sofa mistakes
+          </h2>
+          <p class="text-sm text-muted mb-4">
+            Everyone wants a home that looks unique and premium — but the showy pieces are the ones that
+            later cost the most and give the least. Bed, mattress, sofa and readymade furniture are where
+            these mistakes hide.
+          </p>
+
+          <div class="space-y-6">
+            <div>
+              <h3 class="font-semibold text-highlighted mb-2 text-sm uppercase tracking-wide">1 · Bed — never buy on looks alone</h3>
+              <ul class="space-y-2.5 text-sm">
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-warning-circle" class="size-5 text-warning shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">People pick a bed by what it looks like</strong> — never checking size or fabric. That's the biggest mistake. Market beds come only in standard queen/king sizes.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Always customize the size</strong> — to your height, your room's size and your mattress's actual size. A small bed leaves your feet hanging; a wrong-fit bed leaves too little sleeping space.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-warning-circle" class="size-5 text-warning shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Readymade beds have three usual problems:</strong> low-quality plywood that cracks when you use the storage, and third-class fittings and hardware that break after a while.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Get it made instead</strong> — and tell the carpenter two things: branded hardware (Hettich, Blum, Ozone or similar) and at least BWR-grade plywood in the bed.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-palette" class="size-5 text-primary shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Upholstery fabric:</strong> bright trendy colors (blue, red) are in fashion but pick a settled color that merges with your room. The more basic and settled the bed, the better.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 class="font-semibold text-highlighted mb-2 text-sm uppercase tracking-wide">2 · Mattress — the size is decided by the bed, not the shop</h3>
+              <ul class="space-y-2.5 text-sm">
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-ruler" class="size-5 text-primary shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Measure the bed's inner area</strong> and write the exact size down before buying. Even ½ inch too big and the mattress folds at the sides and sags in the middle — that's your back pain. Too small and it slides to one side.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-warning-circle" class="size-5 text-warning shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Never too hard, never too soft</strong> — both cause trouble. Aim for <strong class="text-highlighted">70–30</strong>: 70% soft, 30% firm. If unsure, take a <strong class="text-highlighted">medium-firm</strong> one and check the firmness rating written on it.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">HR foam + memory foam</strong> — your back stays supported, it doesn't sink too much, and mornings feel rested. Air-flow gap technology underneath is a smart addition these days.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Trusted brands only</strong> (Sleepwell, Flo and similar) — and pick one that offers a <strong class="text-highlighted">100-day use-and-return trial</strong>: if it doesn't feel comfortable, exchange it free.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 class="font-semibold text-highlighted mb-2 text-sm uppercase tracking-wide">3 · Sofa — what's inside decides its life</h3>
+              <ul class="space-y-2.5 text-sm">
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Foam quality first:</strong> ask for <strong class="text-highlighted">density 40–50</strong> branded foam (Springfit, Sleepwell, Duroflex or similar) in the seat — a sofa with good foam never sags.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Frame in BWP plywood</strong> — termites can't eat it, moisture won't ruin it and it stays upright. Otherwise frames crack and bend over time.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-warning-circle" class="size-5 text-warning shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Straight springs bend after a while</strong> and the sofa sinks. Insist on high-quality elastic webbing or zigzag (sinuous) springs.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">Fabric that survives Indian homes:</strong> chenille (great life, budget-friendly, easy to clean), microfiber (slightly cheaper with a rich look) or performance polyester. The higher the GSM the thicker the cloth — go for <strong class="text-highlighted">350–400 GSM</strong>.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 class="font-semibold text-highlighted mb-2 text-sm uppercase tracking-wide">4 · Readymade / online furniture — the engineered-wood trap</h3>
+              <ul class="space-y-2.5 text-sm">
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-warning-circle" class="size-5 text-warning shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">50–60% of online furniture is engineered wood</strong> — boards made by compacting scraps. Designs look brilliant, but the material soaks water, swells, and the laminate peels off.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-warning-circle" class="size-5 text-warning shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">It can't be repaired either</strong> — once the board swells there's no cutting-and-refitting it. Not made for the long term.</span>
+                </li>
+                <li class="flex gap-2.5">
+                  <UIcon name="i-ph-check-circle" class="size-5 text-success shrink-0 mt-0.5" />
+                  <span><strong class="text-highlighted">If you must buy online,</strong> read the specification: furniture built in plywood — BWP or BWR — lasts well. Better still: build fewer pieces, but get them made properly at home or in the market, and always ask which plywood is used.</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="text-lg font-bold text-highlighted mb-3 flex items-center gap-2">
             <UIcon name="i-ph-lightning" class="size-5 text-primary" />Bottom line
           </h2>
           <div class="rounded-xl border border-default bg-elevated/40 p-4 text-sm">
@@ -340,6 +441,13 @@ const plywoodExample = computed(() => Math.round(42 * 900))
 
       <footer class="mt-10 text-center text-xs text-muted">
         Rates are indicative Indian metro pricing ·
+        <a
+          href="https://www.youtube.com/watch?v=7joGPq8qcrg"
+          target="_blank"
+          rel="noopener"
+          class="text-primary hover:underline"
+        >this YouTube guide on furnishing mistakes</a>
+        ·
         <NuxtLink to="/interiors" class="text-primary hover:underline">All interior guides</NuxtLink>
       </footer>
     </UContainer>
