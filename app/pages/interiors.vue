@@ -80,6 +80,9 @@ const trades: Trade[] = [
           </div>
           <div class="flex items-center gap-2">
             <ColorModeButton />
+            <UButton to="/floor-plan" variant="outline" color="neutral" icon="i-ph-house-line" size="sm">
+              Floor plan
+            </UButton>
             <UButton to="/" variant="outline" color="neutral" icon="i-ph-calculator" size="sm">
               Calculator
             </UButton>
