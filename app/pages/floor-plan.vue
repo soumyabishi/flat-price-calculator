@@ -72,7 +72,7 @@ const commCounts = computed(() => {
 })
 
 // lights, fans, boards and sockets in the selected room, one row per kind
-const ELEC_ORDER: PlanElecKind[] = ['ceiling', 'wall', 'tube', 'mirror', 'foot', 'wardrobe', 'fan', 'exhaust', 'switch', 'socket', 'db', 'buzzer', 'bell']
+const ELEC_ORDER: PlanElecKind[] = ['ceiling', 'wall', 'tube', 'mirror', 'foot', 'wardrobe', 'fan', 'exhaust', 'switch', 'socket', 'power', 'db', 'buzzer', 'bell']
 const roomElec = computed(() => {
   if (!room.value || !plan.elec) return []
   const pts = plan.elec.points.filter(e => e.room === room.value!.id)
@@ -80,7 +80,7 @@ const roomElec = computed(() => {
     const of = pts.filter(e => e.k === k)
     const detail = k === 'switch'
       ? of.filter(e => e.pt).map(e => describeSwitched(e.pt!, plan.elec!.points).join(', ')).join(' · ')
-      : of.map(e => e.note).filter(Boolean).join(' · ')
+      : [...new Set(of.map(e => e.note).filter(Boolean))].join(' · ')
     return { k, n: of.length, detail }
   }).filter(g => g.n)
 })
@@ -234,13 +234,8 @@ const area = computed(() => {
             <h3 class="text-sm font-semibold text-highlighted mb-2">Phone, TV &amp; internet</h3>
             <ul class="space-y-1.5 text-sm">
               <li v-for="(g, i) in roomComm" :key="i" class="flex items-start gap-2">
-                <span class="flex gap-0.5 shrink-0 mt-0.5">
-                  <span
-                    v-for="k in g.kinds"
-                    :key="k"
-                    class="inline-flex items-center justify-center rounded-full text-[9px] font-bold text-white size-5"
-                    :style="{ background: COMM_KINDS[k].color }"
-                  >{{ COMM_KINDS[k].badge }}</span>
+                <span class="flex gap-0.5 shrink-0">
+                  <CommIcon v-for="k in g.kinds" :key="k" :kind="k" :size="20" />
                 </span>
                 <span>{{ g.kinds.map(k => COMM_KINDS[k].label.replace(' outlet', '')).join(' + ') }} <span class="text-muted">· {{ g.wall }} wall</span></span>
               </li>
@@ -270,7 +265,7 @@ const area = computed(() => {
               <ElecIcon :kind="k" :size="16" class="sm:hidden" />
               <ElecIcon :kind="k" class="hidden sm:block mt-px" />
               <span>
-                <span class="text-highlighted">{{ k === 'db' ? 'DB (MCBs)' : ELEC_KINDS[k].label }}</span> <span class="text-muted tabular-num whitespace-nowrap">× {{ elecCounts[k] ?? 0 }}</span>
+                <span class="text-highlighted">{{ k === 'db' ? 'MCB board (DB)' : ELEC_KINDS[k].label }}</span> <span class="text-muted tabular-num whitespace-nowrap">× {{ elecCounts[k] ?? 0 }}</span>
                 <span class="hidden sm:block text-xs text-muted">{{ ELEC_KINDS[k].hint }}</span>
               </span>
             </li>
@@ -283,19 +278,20 @@ const area = computed(() => {
 
         <UCard v-if="showComm && plan.comm" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
           <h3 class="text-sm font-semibold text-highlighted mb-2">Phone, TV &amp; internet</h3>
+          <!-- the junction box first: it's where everything starts -->
+          <div class="mb-2.5 flex items-start gap-2.5 rounded-lg p-2" :style="{ background: COMM_ROUTE_COLOR + '1f', boxShadow: `inset 0 0 0 1px ${COMM_ROUTE_COLOR}80` }">
+            <CommIcon kind="junction" :size="30" />
+            <span class="text-sm">
+              <span class="font-semibold text-highlighted">Junction box</span>
+              <span class="block text-xs text-muted">Main box: the building's cable comes in here (dotted line) and is split to every room. Drawing room, west wall.</span>
+            </span>
+          </div>
           <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-1 sm:gap-y-2">
             <li v-for="(k, key) in COMM_KINDS" :key="key" class="flex items-start gap-2">
-              <span class="inline-flex items-center justify-center rounded-full text-[9px] font-bold text-white size-6 shrink-0" :style="{ background: k.color }">{{ k.badge }}</span>
+              <CommIcon :kind="key" :size="24" />
               <span>
                 <span class="text-highlighted"><span class="sm:hidden">{{ k.label.replace(' outlet', '') }}</span><span class="hidden sm:inline">{{ k.label }}</span></span> <span class="text-muted tabular-num whitespace-nowrap">× {{ commCounts[key] ?? 0 }}</span>
                 <span class="hidden sm:block text-xs text-muted">{{ k.hint }}</span>
-              </span>
-            </li>
-            <li class="flex items-start gap-2">
-              <span class="inline-flex items-center justify-center rounded text-[10px] font-bold text-white size-6 shrink-0" :style="{ background: COMM_ROUTE_COLOR }">J</span>
-              <span>
-                <span class="text-highlighted">Junction box</span>
-                <span class="hidden sm:block text-xs text-muted">The building's cable comes in here (dotted line) and is split to every room. Drawing room, west wall.</span>
               </span>
             </li>
             <li class="flex items-start gap-2">

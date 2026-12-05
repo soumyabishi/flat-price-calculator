@@ -22,7 +22,10 @@ const emit = defineEmits<{ select: [id: string | null] }>()
 const wrap = ref<HTMLDivElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const hover = ref<string | null>(null)
-const tip = ref<{ x: number, y: number, title: string, sub: string } | null>(null)
+const tip = ref<{ x: number, y: number, title: string, sub: string, rows: { label: string, color: string }[] } | null>(null)
+// hovered / tapped electrical point and the points it's wired to (board ↔ lights & fans)
+let elecHot: PlanElecPoint | null = null
+let elecLinked: PlanElecPoint[] = []
 const colorMode = useColorMode()
 
 const PAD = 24
@@ -359,6 +362,22 @@ function draw() {
   }
 }
 
+// draw a 24 × 24 even-odd icon path centred on (x, y) at `size` plan units
+const glyphCache = new Map<string, Path2D>()
+function glyph(ctx: CanvasRenderingContext2D, d: string, x: number, y: number, size: number, color: string) {
+  let path = glyphCache.get(d)
+  if (!path) glyphCache.set(d, (path = new Path2D(d)))
+  ctx.save()
+  ctx.translate(x - size / 2, y - size / 2)
+  ctx.scale(size / 24, size / 24)
+  ctx.strokeStyle = color
+  ctx.lineWidth = COMM_ICON_STROKE
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.stroke(path)
+  ctx.restore()
+}
+
 function drawComm(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeof palette>) {
   const cm = props.plan.comm!
   const poly = (pts: number[][]) => {
@@ -385,25 +404,9 @@ function drawComm(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeo
   for (const r of cm.routes) poly(r.pts)
   ctx.setLineDash([])
 
-  // junction box
-  const [jx = 0, jy = 0] = cm.junction
-  const js = Math.max(16 * px, 12)
-  ctx.fillStyle = COMM_ROUTE_COLOR
-  ctx.strokeStyle = p.bg
-  ctx.lineWidth = 2 * px
-  ctx.beginPath()
-  ctx.roundRect(jx - js / 2, jy - js / 2, js, js, js * 0.2)
-  ctx.fill()
-  ctx.stroke()
-  ctx.font = `700 ${js * 0.5}px ${FONT}`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = '#fff'
-  ctx.fillText('J', jx, jy + js * 0.03)
-
   // outlets: coloured badges with a short code. Outlets sharing a plate sit ~250 mm apart, so when zoomed out
   // spread each pair along its own axis until the badges just touch instead of overlapping.
-  const r = Math.max(13 * px, 9)
+  const r = Math.min(Math.max(14, 12 * px), 22 * px)
   const placed: { o: (typeof cm.outlets)[number], x: number, y: number }[] = []
   const groups: (typeof cm.outlets)[] = []
   for (const o of cm.outlets) {
@@ -418,31 +421,77 @@ function drawComm(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeo
     const gap = g.length > 1 ? Math.max(Math.hypot(g[1]!.x - g[0]!.x, g[1]!.y - g[0]!.y), 2 * r + 2 * px) : 0
     g.forEach((o, i) => {
       const t = (i - (g.length - 1) / 2) * gap
-      placed.push({ o, x: cx + Math.cos(a) * t, y: cy + Math.sin(a) * t })
+      // wall-mounted: push the tile into the room so its back edge sits on the wall face
+      const [nx, ny] = o.side ? INTO[o.side] : [0, 0]
+      placed.push({ o, x: cx + Math.cos(a) * t + nx * r, y: cy + Math.sin(a) * t + ny * r })
     })
   }
+  // outlets: coloured tile with a white picture of what plugs in there (TV, network port, phone, intercom)
   for (const { o, x, y } of placed) {
-    const kind = COMM_KINDS[o.k]
     ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fillStyle = kind.color
+    ctx.roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.35)
+    ctx.fillStyle = COMM_KINDS[o.k].color
     ctx.fill()
     ctx.lineWidth = 2 * px
     ctx.strokeStyle = p.bg
     ctx.stroke()
+    glyph(ctx, COMM_ICON[o.k], x, y, r * 1.3, '#fff')
+  }
+
+  // junction box, drawn last so no outlet covers it: the main panel every outlet runs from — dark, ringed, glyph + tag always shown
+  const js = Math.min(Math.max(48, 32 * px), 60 * px)
+  const [jnx, jny] = cm.junctionSide ? INTO[cm.junctionSide] : [0, 0]
+  const jx = (cm.junction[0] ?? 0) + jnx * js / 2
+  const jy = (cm.junction[1] ?? 0) + jny * js / 2
+  ctx.beginPath()
+  ctx.arc(jx, jy, js * 0.95, 0, Math.PI * 2)
+  ctx.fillStyle = COMM_ROUTE_COLOR + '30'
+  ctx.fill()
+  ctx.beginPath()
+  ctx.roundRect(jx - js / 2, jy - js / 2, js, js, js * 0.18)
+  ctx.fillStyle = COMM_JUNCTION_FILL
+  ctx.fill()
+  ctx.lineWidth = Math.max(js * 0.08, 2 * px)
+  ctx.strokeStyle = COMM_ROUTE_COLOR
+  ctx.stroke()
+  glyph(ctx, COMM_ICON.junction, jx, jy, js * 0.66, '#fff')
+  {
+    const fs = Math.min(Math.max(10 * px, js * 0.3), 13 * px)
+    ctx.font = `800 ${fs}px ${FONT}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const label = 'JUNCTION BOX'
+    const tw = ctx.measureText(label).width + fs * 1.1
+    const ty = jy + js / 2 + 3 * px + fs * 0.8
+    ctx.beginPath()
+    ctx.roundRect(jx - tw / 2, ty - fs * 0.8, tw, fs * 1.6, fs * 0.45)
+    ctx.fillStyle = COMM_ROUTE_COLOR
+    ctx.fill()
+    ctx.lineWidth = 1.5 * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
     ctx.fillStyle = '#fff'
-    ctx.font = `700 ${r * (kind.badge.length > 2 ? 0.62 : 0.8)}px ${FONT}`
-    ctx.fillText(kind.badge, x, y + r * 0.04)
+    ctx.fillText(label, jx, ty + fs * 0.05)
   }
   ctx.restore()
 }
 
 // on-screen size of an electrical symbol, in plan units: fixed in pixels, but never smaller than `min` units
+// ceiling fan as drawn on the electrical layout, in plan units (≈ 1.1 m sweep): ringed hub + three outlined blades
+const FAN = { tip: 57, root: 13, width: 9, hub: 10, hubIn: 6, angles: [-18, 102, 222].map(d => (d * Math.PI) / 180) }
+// drawn true to size, but never smaller than ~16 px tip-to-centre on screen
+const fanScale = (px: number) => Math.max(1, (16 * px) / FAN.tip)
+
 const elecR = (px: number, k: PlanElecPoint['k']) => {
-  const big = k === 'fan' || k === 'switch' || k === 'db'
-  // shrink when zoomed far out (phones) so the symbols don't bury the plan
-  const f = Math.min(1, Math.sqrt(s / 0.8))
-  return Math.max((big ? 10 : 7.5) * f * px, big ? 8 : 6)
+  if (k === 'fan') return (FAN.tip * fanScale(px)) / 1.3
+  // the MCB board is the one thing you must find in a hurry: about twice a switch, never small
+  if (k === 'db') return Math.min(Math.max(24, 11 * px), 34 * px)
+  const big = k === 'switch' || k === 'exhaust' || k === 'power'
+  // a real-world size (≈ 180 / 140 mm) so symbols grow as you zoom in, kept between a
+  // readable minimum and a cap on screen so they neither vanish on phones nor balloon close up
+  const units = big ? 18 : 14
+  const [lo, hi] = big ? [8, 30] : [6.5, 26]
+  return Math.min(Math.max(units, lo * px), hi * px)
 }
 
 function drawElec(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeof palette>) {
@@ -455,25 +504,65 @@ function drawElec(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeo
     ctx.strokeStyle = p.bg
     ctx.stroke()
   }
-  // tube lights first: a thick bar along the drawn batten
+  // tube lights first, drawn as a batten fitting along the drawn length (≈ 1.2 m):
+  // amber housing with end caps, a glowing white tube inside, light spilling into the room
   for (const e of pts) {
     if (e.k !== 'tube') continue
+    const t = Math.min(Math.max(9, 7 * px), 14 * px) // housing depth
+    const len = Math.hypot(e.x2! - e.x1!, e.y2! - e.y1!)
+    const col = elecColor('tube')
+    const ang = Math.atan2(e.y2! - e.y1!, e.x2! - e.x1!)
+    // local frame: x along the tube, +y into the room (wall at y = 0); flip y if the room is on the other side
+    const [nx, ny] = e.side ? INTO[e.side] : [0, 1]
+    const into = -Math.sin(ang) * nx + Math.cos(ang) * ny < 0 ? -1 : 1
+    ctx.save()
+    ctx.translate(e.x1!, e.y1!)
+    ctx.rotate(ang)
+    ctx.scale(1, into)
+    const y0 = e.side ? 0 : -t / 2
+    // glow
+    const g = ctx.createLinearGradient(0, y0 + t, 0, y0 + t * 3.2)
+    g.addColorStop(0, col + '55')
+    g.addColorStop(1, col + '00')
+    ctx.fillStyle = g
     ctx.beginPath()
-    ctx.moveTo(e.x1!, e.y1!)
-    ctx.lineTo(e.x2!, e.y2!)
-    ctx.lineWidth = Math.max(9 * px, 6)
+    ctx.moveTo(t * 0.4, y0 + t)
+    ctx.lineTo(len - t * 0.4, y0 + t)
+    ctx.lineTo(len - t * 1.2, y0 + t * 3.2)
+    ctx.lineTo(t * 1.2, y0 + t * 3.2)
+    ctx.closePath()
+    ctx.fill()
+    // housing
+    ctx.beginPath()
+    ctx.roundRect(0, y0, len, t, t * 0.25)
+    ctx.fillStyle = col
+    ctx.fill()
+    ctx.lineWidth = 1.2 * px
     ctx.strokeStyle = p.bg
     ctx.stroke()
-    ctx.lineWidth = Math.max(5 * px, 4)
-    ctx.strokeStyle = elecColor('tube')
-    ctx.stroke()
+    // tube between the end caps
+    const cap = Math.max(t * 0.7, len * 0.05)
+    ctx.beginPath()
+    ctx.roundRect(cap, y0 + t * 0.28, len - 2 * cap, t * 0.44, t * 0.22)
+    ctx.fillStyle = '#fffbeb'
+    ctx.fill()
+    // pins at each end cap
+    ctx.fillStyle = '#78350f'
+    for (const xx of [cap * 0.45, len - cap * 0.45]) ctx.fillRect(xx - t * 0.06, y0 + t * 0.3, t * 0.12, t * 0.4)
+    ctx.restore()
   }
-  for (const e of pts) {
+  const twin = twinShift(pts, px)
+  for (const e0 of pts) {
+    const e = twin.get(e0) ?? e0
     const col = elecColor(e.k)
     const r = elecR(px, e.k)
     const { x, y } = e
     ctx.fillStyle = col
     ctx.strokeStyle = col
+    if (e.side && e.k !== 'tube') {
+      drawOnWall(ctx, e, r, col, px, p)
+      continue
+    }
     switch (e.k) {
       case 'tube': break
       case 'ceiling': {
@@ -531,28 +620,70 @@ function drawElec(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeo
         }
         break
       }
-      case 'fan':
-      case 'exhaust': {
-        const R = e.k === 'fan' ? r * 1.25 : r
-        if (e.k === 'exhaust') {
+      case 'fan': {
+        const k = fanScale(px)
+        const lw = Math.max(1.8 * k, 1.3 * px)
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.scale(k, k)
+        ctx.lineWidth = lw / k
+        ctx.strokeStyle = col
+        for (const a of FAN.angles) {
+          ctx.save()
+          ctx.rotate(a)
           ctx.beginPath()
-          ctx.arc(x, y, R, 0, Math.PI * 2)
-          ctx.fillStyle = p.bg
+          ctx.roundRect(FAN.root, -FAN.width / 2, FAN.tip - FAN.root, FAN.width, FAN.width * 0.3)
+          ctx.fillStyle = col + '2e'
           ctx.fill()
-          ctx.lineWidth = 1.6 * px
           ctx.stroke()
-          ctx.fillStyle = col
+          ctx.restore()
         }
-        // three blades
         ctx.beginPath()
-        for (let i = 0; i < 3; i++) {
-          const a = -Math.PI / 2 + (i * 2 * Math.PI) / 3
-          const L = R * (e.k === 'fan' ? 1 : 0.8)
-          ctx.ellipse(x + Math.cos(a) * L * 0.55, y + Math.sin(a) * L * 0.55, L * 0.45, L * 0.18, a, 0, Math.PI * 2)
-        }
+        ctx.arc(0, 0, FAN.hub, 0, Math.PI * 2)
+        ctx.fillStyle = p.bg
         ctx.fill()
+        ctx.stroke()
         ctx.beginPath()
-        ctx.arc(x, y, R * 0.2, 0, Math.PI * 2)
+        ctx.arc(0, 0, FAN.hubIn, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(0, 0, 2, 0, Math.PI * 2)
+        ctx.fillStyle = col
+        ctx.fill()
+        ctx.restore()
+        break
+      }
+      case 'exhaust': {
+        // wall exhaust fan: square frame, round cowl, swept blades turning, airflow arrow out
+        const S = r * 1.05
+        ctx.beginPath()
+        ctx.roundRect(x - S, y - S, 2 * S, 2 * S, S * 0.22)
+        ctx.fillStyle = p.bg
+        ctx.fill()
+        ctx.lineWidth = Math.max(S * 0.12, 1.6 * px)
+        ctx.strokeStyle = col
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(x, y, S * 0.78, 0, Math.PI * 2)
+        ctx.lineWidth = Math.max(S * 0.07, 1 * px)
+        ctx.stroke()
+        // four swept blades
+        ctx.fillStyle = col
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2 + Math.PI / 4
+          ctx.save()
+          ctx.translate(x, y)
+          ctx.rotate(a)
+          ctx.beginPath()
+          ctx.moveTo(S * 0.12, -S * 0.08)
+          ctx.quadraticCurveTo(S * 0.45, -S * 0.42, S * 0.7, -S * 0.12)
+          ctx.quadraticCurveTo(S * 0.5, S * 0.02, S * 0.12, S * 0.1)
+          ctx.closePath()
+          ctx.fill()
+          ctx.restore()
+        }
+        ctx.beginPath()
+        ctx.arc(x, y, S * 0.16, 0, Math.PI * 2)
         ctx.fill()
         halo(0.8)
         break
@@ -572,31 +703,22 @@ function drawElec(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeo
         break
       }
       case 'socket': {
-        // round socket face with two pin holes
+        const S = r * 0.95
         ctx.beginPath()
-        ctx.arc(x, y, r * 0.8, 0, Math.PI * 2)
+        ctx.roundRect(x - S, y - S, 2 * S, 2 * S, S * 0.3)
         ctx.fill()
         halo(1.5)
-        ctx.fillStyle = '#fff'
-        ctx.beginPath()
-        ctx.arc(x - r * 0.28, y - r * 0.08, r * 0.13, 0, Math.PI * 2)
-        ctx.arc(x + r * 0.28, y - r * 0.08, r * 0.13, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillRect(x - r * 0.06, y + r * 0.22, r * 0.12, r * 0.24)
+        socketFace(ctx, x, y, S, col)
         break
       }
       case 'db': {
-        const w = r * 1.1
-        const h = r * 0.8
         ctx.beginPath()
-        ctx.roundRect(x - w, y - h, 2 * w, 2 * h, h * 0.25)
+        ctx.roundRect(x - r * 0.85, y - r * 0.75, r * 1.7, r * 1.5, r * 0.18)
+        ctx.fillStyle = DB_FILL
         ctx.fill()
-        halo(1.5)
-        ctx.fillStyle = '#fff'
-        ctx.font = `700 ${h * 1.05}px ${FONT}`
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillText('DB', x, y + h * 0.05)
+        ctx.lineWidth = Math.max(r * 0.09, 1.5 * px)
+        ctx.stroke()
+        dbMarks(ctx, { x, y }, r, col, px, p, r * 0.75)
         break
       }
       case 'bell':
@@ -619,24 +741,326 @@ function drawElec(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeo
       }
     }
   }
+  // hovered point: dashed wires to what it controls / is controlled by, rings on both ends
+  if (elecHot && pts.includes(elecHot)) {
+    const a = elecCentre(elecHot, px)
+    ctx.setLineDash([5 * px, 4 * px])
+    for (const l of elecLinked) {
+      const b = l.k === 'tube' ? { x: (l.x1! + l.x2!) / 2, y: (l.y1! + l.y2!) / 2 } : elecCentre(l, px)
+      ctx.beginPath()
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      ctx.lineWidth = 4 * px
+      ctx.strokeStyle = p.bg
+      ctx.stroke()
+      ctx.lineWidth = 2 * px
+      ctx.strokeStyle = elecColor('switch')
+      ctx.stroke()
+    }
+    ctx.setLineDash([])
+    for (const l of [elecHot, ...elecLinked]) {
+      ctx.beginPath()
+      if (l.k === 'tube') {
+        // outline the batten itself
+        const m = 6 * px
+        const x0 = Math.min(l.x1!, l.x2!) - m
+        const y0 = Math.min(l.y1!, l.y2!) - m
+        ctx.roundRect(x0, y0, Math.abs(l.x2! - l.x1!) + 2 * m, Math.abs(l.y2! - l.y1!) + 2 * m, m)
+      }
+      else {
+        const c = elecCentre(l, px)
+        ctx.arc(c.x, c.y, elecR(px, l.k) * (l.k === 'fan' ? 1.3 : 1.05) + 4 * px, 0, Math.PI * 2)
+      }
+      ctx.lineWidth = 2.5 * px
+      ctx.strokeStyle = l === elecHot ? p.label : elecColor('switch')
+      ctx.stroke()
+    }
+  }
+
   // point numbers (what the drawing calls each light / fan / board) once zoomed in enough to read them
-  if (s > 1.05) {
-    const fs = 11 * px
+  if (s > 0.85) {
+    const fs = Math.min(Math.max(11 * px, 8), 15 * px)
     ctx.font = `700 ${fs}px ${FONT}`
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
-    for (const e of pts) {
-      if (!e.pt) continue
+    pts.forEach((e0, i) => {
+      if (!e0.pt) return
+      // twin sockets share a label: write it once, beside the last of the pair
+      if (pts.some((o, j) => j > i && o.pt === e0.pt && o.k === e0.k && Math.hypot(o.x - e0.x, o.y - e0.y) < 40)) return
+      const e = twin.get(e0) ?? e0
       const r = elecR(px, e.k) * (e.k === 'fan' ? 1.25 : 1)
-      const lx = e.x + r + 2 * px
+      const c = elecCentre(e, px)
+      const lx = c.x + r + 2 * px
       ctx.lineWidth = 3 * px
       ctx.strokeStyle = p.bg
-      ctx.strokeText(e.pt, lx, e.y)
+      ctx.strokeText(e0.pt, lx, c.y)
       ctx.fillStyle = elecColor(e.k)
-      ctx.fillText(e.pt, lx, e.y)
+      ctx.fillText(e0.pt, lx, c.y)
+    })
+  }
+  ctx.restore()
+}
+
+// unit vector pointing from the wall into the room, for an item on the wall on `side`
+const INTO = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] } as const
+// depth of a power-socket plate out from the wall, in multiples of its half-width
+const POWER_D = 3.2
+const ROT = { n: 0, s: Math.PI, w: -Math.PI / 2, e: Math.PI / 2 } as const
+// how far a wall-mounted glyph reaches into the room, as a multiple of its size
+const DEPTH: Partial<Record<PlanElecPoint['k'], number>> = { wall: 1.25, wardrobe: 1.25, switch: 1.1, socket: 1.9, power: 3.0, mirror: 0.6, foot: 0.9, db: 1.5, buzzer: 0.8, bell: 0.8 }
+
+// where a symbol visually sits (wall items bulge into the room from their wall point)
+function elecCentre(e: PlanElecPoint, px: number) {
+  if (!e.side || e.k === 'tube') return { x: e.x, y: e.y }
+  const d = elecR(px, e.k) * (DEPTH[e.k] ?? 1) / 2
+  const [nx, ny] = INTO[e.side]
+  return { x: e.x + nx * d, y: e.y + ny * d }
+}
+
+// wall-mounted item, drawn in a frame where the wall face is y = 0 and the room is +y
+function drawOnWall(ctx: CanvasRenderingContext2D, e: PlanElecPoint, r: number, col: string, px: number, p: ReturnType<typeof palette>) {
+  const side = e.side!
+  ctx.save()
+  ctx.translate(e.x, e.y)
+  ctx.rotate(ROT[side])
+  ctx.fillStyle = col
+  ctx.strokeStyle = col
+  const halo = (w = 1.5) => {
+    ctx.lineWidth = w * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+  }
+  let text = ''
+  let depth = r
+  switch (e.k) {
+    case 'wall':
+    case 'wardrobe': {
+      // bracket from the wall + bulb ring
+      const R = r * 0.62
+      const cy = r * 1.25 - R
+      ctx.lineWidth = Math.max(2.2 * px, 1.6)
+      ctx.beginPath()
+      ctx.moveTo(-R * 0.8, 0)
+      ctx.lineTo(R * 0.8, 0)
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, cy - R)
+      ctx.stroke()
+      // wall light: solid bulb with a white centre; wardrobe light: solid square marked W
+      ctx.beginPath()
+      if (e.k === 'wardrobe') ctx.roundRect(-R, cy - R, 2 * R, 2 * R, R * 0.25)
+      else ctx.arc(0, cy, R, 0, Math.PI * 2)
+      ctx.fillStyle = col
+      ctx.fill()
+      halo(1.2)
+      if (e.k === 'wardrobe') text = 'W'
+      else {
+        ctx.beginPath()
+        ctx.arc(0, cy, R * 0.38, 0, Math.PI * 2)
+        ctx.fillStyle = '#fff'
+        ctx.fill()
+      }
+      break
+    }
+    case 'switch': {
+      // plate flush with the wall, two rockers
+      const w = r * 0.9
+      depth = r * 1.1
+      ctx.beginPath()
+      ctx.roundRect(-w, 0, 2 * w, depth, [0, 0, depth * 0.25, depth * 0.25])
+      ctx.fill()
+      halo()
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(-w * 0.6, depth * 0.25, w * 0.45, depth * 0.55)
+      ctx.fillRect(w * 0.15, depth * 0.25, w * 0.45, depth * 0.55)
+      break
+    }
+    case 'socket': {
+      // square plate standing off the wall; the face is drawn upright below
+      const S = r * 0.95
+      ctx.beginPath()
+      ctx.roundRect(-S, 0, 2 * S, 2 * S, [0, 0, S * 0.3, S * 0.3])
+      ctx.fill()
+      halo()
+      break
+    }
+    case 'power': {
+      // deep 16 A plate: socket face by the wall, rocker switch in front (both drawn upright below)
+      const S = r * 0.95
+      ctx.beginPath()
+      ctx.roundRect(-S, 0, 2 * S, POWER_D * S, [0, 0, S * 0.3, S * 0.3])
+      ctx.fill()
+      halo()
+      break
+    }
+    case 'db': {
+      // dark panel with a yellow edge; the bolt and the tag are drawn upright below
+      const w = r * 0.85
+      depth = r * 1.5
+      ctx.beginPath()
+      ctx.roundRect(-w, 0, 2 * w, depth, [0, 0, r * 0.18, r * 0.18])
+      ctx.fillStyle = DB_FILL
+      ctx.fill()
+      ctx.lineWidth = Math.max(r * 0.09, 1.5 * px)
+      ctx.strokeStyle = col
+      ctx.stroke()
+      break
+    }
+    case 'mirror':
+    case 'foot': {
+      const w = r * 1.5
+      depth = r * (DEPTH[e.k] ?? 1)
+      ctx.beginPath()
+      ctx.roundRect(-w, 0, 2 * w, depth, [0, 0, depth * 0.4, depth * 0.4])
+      ctx.fill()
+      halo()
+      if (e.k === 'mirror') {
+        // light spilling down onto the basin
+        ctx.strokeStyle = col
+        ctx.lineWidth = Math.max(1.8 * px, 1.2)
+        ctx.beginPath()
+        for (const a of [-0.45, 0, 0.45]) {
+          ctx.moveTo(Math.sin(a) * depth * 1.5, depth * 1.4)
+          ctx.lineTo(Math.sin(a) * depth * 2.4, depth * 2.3)
+        }
+        ctx.stroke()
+      }
+      else text = 'FL'
+      break
+    }
+    default: {
+      // bell / buzzer: bell shape hanging off the wall
+      const b = r * 0.8
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(0, b * 0.25)
+      ctx.lineWidth = 1.6 * px
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(-b * 0.75, b * 1.2)
+      ctx.quadraticCurveTo(-b * 0.55, b * 1.0, -b * 0.55, b * 0.75)
+      ctx.arc(0, b * 0.75, b * 0.55, Math.PI, 0)
+      ctx.quadraticCurveTo(b * 0.55, b * 1.0, b * 0.75, b * 1.2)
+      ctx.closePath()
+      ctx.fill()
+      halo()
     }
   }
   ctx.restore()
+  if (e.k === 'socket') {
+    const c = elecCentre(e, px)
+    socketFace(ctx, c.x, c.y, r * 0.95, col)
+  }
+  if (e.k === 'power') {
+    const S = r * 0.95
+    const [nx, ny] = INTO[e.side!]
+    socketFace(ctx, e.x + nx * S * 1.05, e.y + ny * S * 1.05, S, col, true)
+    // rocker switch marked 16A
+    const rx = e.x + nx * S * 2.5
+    const ry = e.y + ny * S * 2.5
+    ctx.save()
+    ctx.fillStyle = '#fff'
+    ctx.beginPath()
+    ctx.roundRect(rx - S * 0.8, ry - S * 0.45, S * 1.6, S * 0.9, S * 0.15)
+    ctx.fill()
+    ctx.fillStyle = col
+    ctx.font = `800 ${S * 0.62}px ${FONT}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('16A', rx, ry + S * 0.04)
+    ctx.restore()
+  }
+
+  if (e.k === 'db') dbMarks(ctx, elecCentre(e, px), r, col, px, p, e.side === 'e' || e.side === 'w' ? r * 0.85 : r * 0.75)
+  if (text) {
+    // keep lettering upright whatever wall it's on
+    const c = elecCentre(e, px)
+    const h = Math.min(depth, r * 1.5) * (text === 'W' ? 0.7 : 0.6)
+    ctx.save()
+    ctx.fillStyle = '#fff'
+    ctx.font = `700 ${h}px ${FONT}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, c.x, c.y + h * 0.05)
+    ctx.restore()
+  }
+}
+
+const DB_FILL = '#1c1917'
+
+// lightning bolt on the board + an always-visible "MCB DB" tag under it (halfH: half the board's height on screen)
+function dbMarks(ctx: CanvasRenderingContext2D, c: { x: number, y: number }, r: number, col: string, px: number, p: ReturnType<typeof palette>, halfH: number) {
+  const b = r * 0.55
+  ctx.save()
+  ctx.fillStyle = col
+  ctx.beginPath()
+  const pts = [[0.2, -1], [-0.55, 0.15], [-0.05, 0.15], [-0.2, 1], [0.55, -0.15], [0.05, -0.15]]
+  pts.forEach(([u = 0, v = 0], i) => (i ? ctx.lineTo(c.x + u * b, c.y + v * b) : ctx.moveTo(c.x + u * b, c.y + v * b)))
+  ctx.closePath()
+  ctx.fill()
+  const fs = Math.min(Math.max(10 * px, r * 0.42), 13 * px)
+  ctx.font = `800 ${fs}px ${FONT}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const label = 'MCB DB'
+  const tw = ctx.measureText(label).width + fs * 0.9
+  const ty = c.y + halfH + 3 * px + fs * 0.75
+  ctx.beginPath()
+  ctx.roundRect(c.x - tw / 2, ty - fs * 0.75, tw, fs * 1.5, fs * 0.4)
+  ctx.fillStyle = col
+  ctx.fill()
+  ctx.lineWidth = 1.5 * px
+  ctx.strokeStyle = p.bg
+  ctx.stroke()
+  ctx.fillStyle = DB_FILL
+  ctx.fillText(label, c.x, ty + fs * 0.05)
+  ctx.restore()
+}
+
+// Indian 3-pin socket face, always upright: white disc, earth hole on top, two pin holes below
+// heavy: the bigger 16 A pattern (fat earth pin, thick pins, a ring round the face)
+function socketFace(ctx: CanvasRenderingContext2D, x: number, y: number, S: number, col: string, heavy = false) {
+  const k = heavy ? 1.35 : 1
+  ctx.fillStyle = '#fff'
+  ctx.beginPath()
+  ctx.arc(x, y, S * 0.72, 0, Math.PI * 2)
+  ctx.fill()
+  if (heavy) {
+    ctx.strokeStyle = col
+    ctx.lineWidth = S * 0.07
+    ctx.beginPath()
+    ctx.arc(x, y, S * 0.58, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ctx.fillStyle = col
+  ctx.beginPath()
+  ctx.arc(x, y - S * 0.27, S * 0.15 * k, 0, Math.PI * 2)
+  ctx.moveTo(x - S * 0.25 + S * 0.12 * k, y + S * 0.2)
+  ctx.arc(x - S * 0.25, y + S * 0.2, S * 0.12 * k, 0, Math.PI * 2)
+  ctx.moveTo(x + S * 0.25 + S * 0.12 * k, y + S * 0.2)
+  ctx.arc(x + S * 0.25, y + S * 0.2, S * 0.12 * k, 0, Math.PI * 2)
+  ctx.fill()
+}
+
+// twin sockets drawn closer together than their plates are wide (e.g. mixer + oven on one plate):
+// spread each pair along its wall so the two plates sit side by side
+function twinShift(pts: PlanElecPoint[], px: number) {
+  const out = new Map<PlanElecPoint, PlanElecPoint>()
+  const cand = pts.filter(e => (e.k === 'power' || e.k === 'socket') && e.side)
+  for (let i = 0; i < cand.length; i++) {
+    for (let j = i + 1; j < cand.length; j++) {
+      const a = cand[i]!, b = cand[j]!
+      if (a.side !== b.side || out.has(a) || out.has(b)) continue
+      const along = a.side === 'n' || a.side === 's'
+      const across = along ? Math.abs(a.y - b.y) : Math.abs(a.x - b.x)
+      const d = along ? b.x - a.x : b.y - a.y
+      const w = 2 * elecR(px, a.k) * 0.95
+      if (across > 1 || Math.abs(d) >= w || Math.abs(d) > 40) continue
+      const sh = (w * Math.sign(d || 1) - d) / 2
+      out.set(a, along ? { ...a, x: a.x - sh } : { ...a, y: a.y - sh })
+      out.set(b, along ? { ...b, x: b.x + sh } : { ...b, y: b.y + sh })
+    }
+  }
+  return out
 }
 
 function elecAt(cx: number, cy: number) {
@@ -646,7 +1070,8 @@ function elecAt(cx: number, cy: number) {
   const px = 1 / s
   let best: { e: PlanElecPoint, d: number } | null = null
   for (const e of props.plan.elec.points) {
-    let d = Math.hypot(e.x - x, e.y - y)
+    const c = elecCentre(e, px)
+    let d = Math.hypot(c.x - x, c.y - y)
     if (e.k === 'tube') {
       // distance to the batten segment
       const vx = e.x2! - e.x1!, vy = e.y2! - e.y1!
@@ -659,17 +1084,43 @@ function elecAt(cx: number, cy: number) {
   return best?.e ?? null
 }
 
+const roomName = (id: string) => props.plan.rooms.find(r => r.id === id)?.name ?? (id === 'outside' ? 'Outside' : id)
+const itemName = (e: PlanElecPoint) => `${ELEC_KINDS[e.k].label}${e.pt ? ' ' + e.pt : ''}`
+const boardPlace = (b: PlanElecPoint) => `${roomName(b.room)}${b.side ? ', ' + WALL_NAME[b.side] + ' wall' : ''}`
+
 function elecTip(e: PlanElecPoint | null, cx: number, cy: number) {
+  const pts = props.plan.elec?.points ?? []
+  const linked = !e ? [] : e.k === 'switch' ? switchedBy(e, pts) : boardsFor(e, pts)
+  if (e !== elecHot) {
+    elecHot = e
+    elecLinked = linked
+    draw()
+  }
   if (!e) {
     tip.value = null
     return
   }
   const kind = ELEC_KINDS[e.k]
-  let title = kind.label
+  let title = itemName(e)
   let sub = e.note || kind.hint
-  if (e.pt && e.k === 'switch') sub = 'Switches ' + describeSwitched(e.pt, props.plan.elec!.points).join(', ')
-  else if (e.pt) title += ` · point ${e.pt}`
-  tip.value = { x: cx, y: cy, title, sub }
+  let rows: { label: string, color: string }[] = []
+  if (e.k === 'switch') {
+    title = `Switchboard · ${boardPlace(e)}`
+    // one row per point number (a pair of ceiling lights on one switch is one row)
+    const seen = new Set<string>()
+    for (const l of linked) {
+      if (seen.has(l.pt!)) continue
+      seen.add(l.pt!)
+      const n = linked.filter(o => o.pt === l.pt).length
+      rows.push({ label: `${itemName(l)}${n > 1 ? ` (×${n})` : ''} · ${roomName(l.room)}`, color: elecColor(l.k) })
+    }
+    sub = rows.length ? 'Controls:' : 'Socket switches only, no lights or fans'
+  }
+  else if (linked.length) {
+    rows = linked.map(b => ({ label: `Switch: board in ${boardPlace(b)}`, color: elecColor('switch') }))
+    if (linked.length > 1) sub = (e.note ? e.note + ' · ' : '') + 'two-way: switch from either board'
+  }
+  tip.value = { x: cx, y: cy, title, sub, rows }
 }
 
 function resize() {
@@ -734,7 +1185,7 @@ function onMove(e: PointerEvent) {
   }
   if (!last) return
   moved += Math.abs(pt.x - last.x) + Math.abs(pt.y - last.y)
-  tip.value = null
+  elecTip(null, 0, 0)
   tx += pt.x - last.x
   ty += pt.y - last.y
   last = pt
@@ -792,7 +1243,7 @@ function reveal(id: string, bottomInset: number) {
 }
 
 function onLeave() {
-  tip.value = null
+  elecTip(null, 0, 0)
   if (hover.value) {
     hover.value = null
     draw()
@@ -802,7 +1253,7 @@ function onLeave() {
 function onWheel(e: WheelEvent) {
   e.preventDefault()
   const pt = local(e)
-  tip.value = null
+  elecTip(null, 0, 0)
   zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, pt.x, pt.y)
 }
 
@@ -828,7 +1279,7 @@ onBeforeUnmount(() => ro?.disconnect())
 
 watch(() => [props.selected, props.showDims, props.showLabels, props.showMep, props.showComm, props.showElec, props.showFurniture, props.units, colorMode.value], draw)
 watch(() => props.showContext, fit)
-watch(() => props.showElec, () => (tip.value = null))
+watch(() => props.showElec, () => elecTip(null, 0, 0))
 </script>
 
 <template>
@@ -848,11 +1299,16 @@ watch(() => props.showElec, () => (tip.value = null))
     />
     <div
       v-if="tip"
-      class="pointer-events-none absolute z-10 max-w-60 rounded-md bg-inverted px-2.5 py-1.5 text-xs text-inverted shadow-lg"
-      :style="{ left: Math.min(tip.x + 14, cssW - 250) + 'px', top: Math.max(tip.y - 52, 4) + 'px' }"
+      class="pointer-events-none absolute z-10 max-w-72 rounded-md bg-inverted px-2.5 py-1.5 text-xs text-inverted shadow-lg"
+      :style="{ left: Math.min(tip.x + 14, cssW - 296) + 'px', top: Math.max(Math.min(tip.y - 52, cssH - 60 - tip.rows.length * 18), 4) + 'px' }"
     >
       <div class="font-semibold">{{ tip.title }}</div>
       <div class="opacity-80">{{ tip.sub }}</div>
+      <ul v-if="tip.rows.length" class="mt-1 space-y-0.5">
+        <li v-for="(r, i) in tip.rows" :key="i" class="flex items-center gap-1.5">
+          <span class="size-2 rounded-full shrink-0" :style="{ background: r.color }" />{{ r.label }}
+        </li>
+      </ul>
     </div>
   </div>
 </template>

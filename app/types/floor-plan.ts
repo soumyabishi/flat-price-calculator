@@ -20,14 +20,15 @@ export type PlanCommKind = 'tv' | 'lan' | 'tel' | 'int'
 export type PlanComm = {
   source: string
   junction: [number, number] // communication junction box: where the building's incoming cable is split to every room
+  junctionSide?: 'n' | 's' | 'e' | 'w' // wall it's mounted on; junction is then on that wall's face
   incoming: number[][] // polyline: building riser → junction box
   routes: { to: string, pts: number[][] }[] // simplified conduit runs, junction box → outlets
-  outlets: { k: PlanCommKind, x: number, y: number, room: string }[]
+  outlets: { k: PlanCommKind, x: number, y: number, room: string, side?: 'n' | 's' | 'e' | 'w' }[] // x,y on the wall face when side is set
 }
 // Lights, fans, switchboards and sockets from the electrical layout. pt = the drawing's point / circuit label
 // (numbers are light points, F1–F8 ceiling fans); a switchboard's pt lists the points it switches.
 export type PlanElecKind = 'fan' | 'ceiling' | 'wall' | 'mirror' | 'tube' | 'foot' | 'wardrobe' | 'exhaust'
-  | 'switch' | 'socket' | 'bell' | 'buzzer' | 'db'
+  | 'switch' | 'socket' | 'power' | 'bell' | 'buzzer' | 'db'
 export type PlanElecPoint = {
   k: PlanElecKind
   x: number
@@ -36,6 +37,7 @@ export type PlanElecPoint = {
   pt?: string
   note?: string
   room: string
+  side?: 'n' | 's' | 'e' | 'w' // wall-mounted: x, y is on the face of the wall on this side of the item
 }
 export type PlanElec = { source: string, points: PlanElecPoint[] }
 export type PlanData = {
