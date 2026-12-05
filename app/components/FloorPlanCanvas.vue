@@ -2,7 +2,7 @@
 // Canvas renderer for the Flat 06 typical floor plan.
 // Plan units: 1 unit = 10 mm, origin top-left, x → east, y → south.
 
-import type { PlanData, PlanText } from '~/types/floor-plan'
+import type { PlanData, PlanElecPoint, PlanText } from '~/types/floor-plan'
 
 const props = withDefaults(defineProps<{
   plan: PlanData
@@ -11,14 +11,18 @@ const props = withDefaults(defineProps<{
   showMep?: boolean
   showFurniture?: boolean
   showContext?: boolean
+  showComm?: boolean
+  showElec?: boolean
+  showLabels?: boolean
   units?: 'ftin' | 'mm'
-}>(), { selected: null, showDims: true, showMep: false, showFurniture: false, showContext: true, units: 'ftin' })
+}>(), { selected: null, showDims: true, showMep: false, showFurniture: false, showContext: true, showComm: false, showElec: false, showLabels: true, units: 'ftin' })
 
 const emit = defineEmits<{ select: [id: string | null] }>()
 
 const wrap = ref<HTMLDivElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const hover = ref<string | null>(null)
+const tip = ref<{ x: number, y: number, title: string, sub: string } | null>(null)
 const colorMode = useColorMode()
 
 const PAD = 24
@@ -131,7 +135,7 @@ let layoutKey = ''
 let placed: { labels: PlanText[], dims: PlanText[] } = { labels: [], dims: [] }
 
 function layout(ctx: CanvasRenderingContext2D) {
-  const key = props.units + '|' + props.showDims
+  const key = props.units + '|' + props.showDims + '|' + props.showLabels
   if (key === layoutKey) return placed
   // the source drawing repeats some figures on top of each other: keep one of each
   const uniq = props.plan.dimTexts.filter((t, i, all) => all.findIndex(o => o.t === t.t && Math.abs(o.x - t.x) < 3 && Math.abs(o.y - t.y) < 3) === i)
@@ -193,7 +197,7 @@ function layout(ctx: CanvasRenderingContext2D) {
 
   // 2. slide any dimension figure that still collides along its own dimension line
   if (props.showDims) {
-    const taken: Box[] = [...labelBoxes]
+    const taken: Box[] = props.showLabels ? [...labelBoxes] : [] // hidden names don't push the figures around
     dims.forEach((t, i) => {
       const b0 = dimBoxes[i]!
       const along = (k: number): [number, number] => (t.d ? [0, k] : [k, 0])
@@ -306,11 +310,32 @@ function draw() {
   }
 
   // room names + sizes
-  for (const t of lay.labels) {
+  if (props.showLabels) for (const t of lay.labels) {
     const name = isName(t.t)
     text(ctx, t, name ? p.label : p.sub, name ? 700 : 500, LABEL_SCALE)
   }
-  for (const t of props.plan.misc) text(ctx, t, p.sub, 500, 0.7)
+  for (const t of props.plan.misc) {
+    if (!t.box) {
+      text(ctx, t, p.sub, 500, 0.7)
+      continue
+    }
+    // framed tag (the area box): centre the text in its frame
+    const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = t.box
+    const fs = (y1 - y0) * 0.5
+    ctx.save()
+    ctx.font = `600 ${fs}px ${FONT}`
+    ctx.fillStyle = p.sub
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(t.t, (x0 + x1) / 2, (y0 + y1) / 2 + fs * 0.04)
+    ctx.restore()
+  }
+
+  // phone, TV, internet and intercom: conduit routes, junction box, outlets
+  if (props.showComm && props.plan.comm) drawComm(ctx, px, p)
+
+  // lights, fans, switchboards, sockets
+  if (props.showElec && props.plan.elec) drawElec(ctx, px, p)
 
   // electrical, power and fire points
   if (props.showMep) {
@@ -332,6 +357,319 @@ function draw() {
       ctx.fillText(m.l, m.x + 6 * px, m.y)
     }
   }
+}
+
+function drawComm(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeof palette>) {
+  const cm = props.plan.comm!
+  const poly = (pts: number[][]) => {
+    ctx.beginPath()
+    pts.forEach(([x = 0, y = 0], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+    ctx.stroke()
+  }
+  ctx.save()
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  // incoming cable from the building riser: dotted
+  ctx.strokeStyle = p.sub
+  ctx.lineWidth = 1.5 * px
+  ctx.setLineDash([1.5 * px, 4 * px])
+  poly(cm.incoming)
+  // conduits: soft wide band + dashed centre line, so they read as "pipe runs" at any zoom
+  ctx.setLineDash([])
+  ctx.strokeStyle = COMM_ROUTE_COLOR + '33'
+  ctx.lineWidth = Math.max(7 * px, 6)
+  for (const r of cm.routes) poly(r.pts)
+  ctx.strokeStyle = COMM_ROUTE_COLOR
+  ctx.lineWidth = 1.6 * px
+  ctx.setLineDash([6 * px, 4 * px])
+  for (const r of cm.routes) poly(r.pts)
+  ctx.setLineDash([])
+
+  // junction box
+  const [jx = 0, jy = 0] = cm.junction
+  const js = Math.max(16 * px, 12)
+  ctx.fillStyle = COMM_ROUTE_COLOR
+  ctx.strokeStyle = p.bg
+  ctx.lineWidth = 2 * px
+  ctx.beginPath()
+  ctx.roundRect(jx - js / 2, jy - js / 2, js, js, js * 0.2)
+  ctx.fill()
+  ctx.stroke()
+  ctx.font = `700 ${js * 0.5}px ${FONT}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#fff'
+  ctx.fillText('J', jx, jy + js * 0.03)
+
+  // outlets: coloured badges with a short code. Outlets sharing a plate sit ~250 mm apart, so when zoomed out
+  // spread each pair along its own axis until the badges just touch instead of overlapping.
+  const r = Math.max(13 * px, 9)
+  const placed: { o: (typeof cm.outlets)[number], x: number, y: number }[] = []
+  const groups: (typeof cm.outlets)[] = []
+  for (const o of cm.outlets) {
+    const g = groups.find(g => Math.hypot(g[0]!.x - o.x, g[0]!.y - o.y) < 40)
+    if (g) g.push(o)
+    else groups.push([o])
+  }
+  for (const g of groups) {
+    const cx = g.reduce((s, o) => s + o.x, 0) / g.length
+    const cy = g.reduce((s, o) => s + o.y, 0) / g.length
+    const a = g.length > 1 ? Math.atan2(g[1]!.y - g[0]!.y, g[1]!.x - g[0]!.x) : 0
+    const gap = g.length > 1 ? Math.max(Math.hypot(g[1]!.x - g[0]!.x, g[1]!.y - g[0]!.y), 2 * r + 2 * px) : 0
+    g.forEach((o, i) => {
+      const t = (i - (g.length - 1) / 2) * gap
+      placed.push({ o, x: cx + Math.cos(a) * t, y: cy + Math.sin(a) * t })
+    })
+  }
+  for (const { o, x, y } of placed) {
+    const kind = COMM_KINDS[o.k]
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fillStyle = kind.color
+    ctx.fill()
+    ctx.lineWidth = 2 * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+    ctx.fillStyle = '#fff'
+    ctx.font = `700 ${r * (kind.badge.length > 2 ? 0.62 : 0.8)}px ${FONT}`
+    ctx.fillText(kind.badge, x, y + r * 0.04)
+  }
+  ctx.restore()
+}
+
+// on-screen size of an electrical symbol, in plan units: fixed in pixels, but never smaller than `min` units
+const elecR = (px: number, k: PlanElecPoint['k']) => {
+  const big = k === 'fan' || k === 'switch' || k === 'db'
+  // shrink when zoomed far out (phones) so the symbols don't bury the plan
+  const f = Math.min(1, Math.sqrt(s / 0.8))
+  return Math.max((big ? 10 : 7.5) * f * px, big ? 8 : 6)
+}
+
+function drawElec(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeof palette>) {
+  const pts = props.plan.elec!.points
+  ctx.save()
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  const halo = (w = 2) => {
+    ctx.lineWidth = w * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+  }
+  // tube lights first: a thick bar along the drawn batten
+  for (const e of pts) {
+    if (e.k !== 'tube') continue
+    ctx.beginPath()
+    ctx.moveTo(e.x1!, e.y1!)
+    ctx.lineTo(e.x2!, e.y2!)
+    ctx.lineWidth = Math.max(9 * px, 6)
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+    ctx.lineWidth = Math.max(5 * px, 4)
+    ctx.strokeStyle = elecColor('tube')
+    ctx.stroke()
+  }
+  for (const e of pts) {
+    const col = elecColor(e.k)
+    const r = elecR(px, e.k)
+    const { x, y } = e
+    ctx.fillStyle = col
+    ctx.strokeStyle = col
+    switch (e.k) {
+      case 'tube': break
+      case 'ceiling': {
+        // bulb with rays
+        ctx.beginPath()
+        ctx.arc(x, y, r * 0.55, 0, Math.PI * 2)
+        ctx.fill()
+        halo(1.5)
+        ctx.strokeStyle = col
+        ctx.lineWidth = 1.6 * px
+        ctx.beginPath()
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4
+          ctx.moveTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78)
+          ctx.lineTo(x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15)
+        }
+        ctx.stroke()
+        break
+      }
+      case 'wall':
+      case 'wardrobe': {
+        // ring with a dot
+        ctx.beginPath()
+        ctx.arc(x, y, r * 0.7, 0, Math.PI * 2)
+        ctx.fillStyle = p.bg
+        ctx.fill()
+        ctx.lineWidth = Math.max(2.2 * px, 1.6)
+        ctx.strokeStyle = col
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(x, y, r * 0.28, 0, Math.PI * 2)
+        ctx.fillStyle = col
+        ctx.fill()
+        if (e.k === 'wardrobe') {
+          ctx.lineWidth = 1.4 * px
+          ctx.strokeRect(x - r, y - r, 2 * r, 2 * r)
+        }
+        break
+      }
+      case 'mirror':
+      case 'foot': {
+        // short bar: mirror light over a basin, foot light low on the wall
+        const w = r * 1.5
+        const h = r * (e.k === 'foot' ? 0.9 : 0.6)
+        ctx.beginPath()
+        ctx.roundRect(x - w, y - h, 2 * w, 2 * h, h * 0.5)
+        ctx.fill()
+        halo(1.5)
+        if (e.k === 'foot') {
+          ctx.fillStyle = '#fff'
+          ctx.font = `700 ${h * 1.3}px ${FONT}`
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText('FL', x, y + h * 0.05)
+        }
+        break
+      }
+      case 'fan':
+      case 'exhaust': {
+        const R = e.k === 'fan' ? r * 1.25 : r
+        if (e.k === 'exhaust') {
+          ctx.beginPath()
+          ctx.arc(x, y, R, 0, Math.PI * 2)
+          ctx.fillStyle = p.bg
+          ctx.fill()
+          ctx.lineWidth = 1.6 * px
+          ctx.stroke()
+          ctx.fillStyle = col
+        }
+        // three blades
+        ctx.beginPath()
+        for (let i = 0; i < 3; i++) {
+          const a = -Math.PI / 2 + (i * 2 * Math.PI) / 3
+          const L = R * (e.k === 'fan' ? 1 : 0.8)
+          ctx.ellipse(x + Math.cos(a) * L * 0.55, y + Math.sin(a) * L * 0.55, L * 0.45, L * 0.18, a, 0, Math.PI * 2)
+        }
+        ctx.fill()
+        ctx.beginPath()
+        ctx.arc(x, y, R * 0.2, 0, Math.PI * 2)
+        ctx.fill()
+        halo(0.8)
+        break
+      }
+      case 'switch': {
+        // switch plate with two rockers
+        const w = r * 0.9
+        const h = r * 0.7
+        ctx.beginPath()
+        ctx.roundRect(x - w, y - h, 2 * w, 2 * h, h * 0.35)
+        ctx.fillStyle = col
+        ctx.fill()
+        halo(1.5)
+        ctx.fillStyle = '#fff'
+        ctx.fillRect(x - w * 0.6, y - h * 0.5, w * 0.45, h)
+        ctx.fillRect(x + w * 0.15, y - h * 0.5, w * 0.45, h)
+        break
+      }
+      case 'socket': {
+        // round socket face with two pin holes
+        ctx.beginPath()
+        ctx.arc(x, y, r * 0.8, 0, Math.PI * 2)
+        ctx.fill()
+        halo(1.5)
+        ctx.fillStyle = '#fff'
+        ctx.beginPath()
+        ctx.arc(x - r * 0.28, y - r * 0.08, r * 0.13, 0, Math.PI * 2)
+        ctx.arc(x + r * 0.28, y - r * 0.08, r * 0.13, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillRect(x - r * 0.06, y + r * 0.22, r * 0.12, r * 0.24)
+        break
+      }
+      case 'db': {
+        const w = r * 1.1
+        const h = r * 0.8
+        ctx.beginPath()
+        ctx.roundRect(x - w, y - h, 2 * w, 2 * h, h * 0.25)
+        ctx.fill()
+        halo(1.5)
+        ctx.fillStyle = '#fff'
+        ctx.font = `700 ${h * 1.05}px ${FONT}`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('DB', x, y + h * 0.05)
+        break
+      }
+      case 'bell':
+      case 'buzzer': {
+        // bell outline: dome + rim + clapper
+        const b = r * 0.85
+        ctx.beginPath()
+        ctx.moveTo(x - b, y + b * 0.55)
+        ctx.quadraticCurveTo(x - b * 0.75, y + b * 0.3, x - b * 0.7, y - b * 0.1)
+        ctx.arc(x, y - b * 0.1, b * 0.7, Math.PI, 0)
+        ctx.quadraticCurveTo(x + b * 0.75, y + b * 0.3, x + b, y + b * 0.55)
+        ctx.closePath()
+        ctx.fill()
+        halo(1.5)
+        ctx.beginPath()
+        ctx.arc(x, y + b * 0.75, b * 0.2, 0, Math.PI * 2)
+        ctx.fillStyle = col
+        ctx.fill()
+        break
+      }
+    }
+  }
+  // point numbers (what the drawing calls each light / fan / board) once zoomed in enough to read them
+  if (s > 1.05) {
+    const fs = 11 * px
+    ctx.font = `700 ${fs}px ${FONT}`
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    for (const e of pts) {
+      if (!e.pt) continue
+      const r = elecR(px, e.k) * (e.k === 'fan' ? 1.25 : 1)
+      const lx = e.x + r + 2 * px
+      ctx.lineWidth = 3 * px
+      ctx.strokeStyle = p.bg
+      ctx.strokeText(e.pt, lx, e.y)
+      ctx.fillStyle = elecColor(e.k)
+      ctx.fillText(e.pt, lx, e.y)
+    }
+  }
+  ctx.restore()
+}
+
+function elecAt(cx: number, cy: number) {
+  if (!props.showElec || !props.plan.elec) return null
+  const x = (cx - tx) / s
+  const y = (cy - ty) / s
+  const px = 1 / s
+  let best: { e: PlanElecPoint, d: number } | null = null
+  for (const e of props.plan.elec.points) {
+    let d = Math.hypot(e.x - x, e.y - y)
+    if (e.k === 'tube') {
+      // distance to the batten segment
+      const vx = e.x2! - e.x1!, vy = e.y2! - e.y1!
+      const t = Math.max(0, Math.min(1, ((x - e.x1!) * vx + (y - e.y1!) * vy) / (vx * vx + vy * vy)))
+      d = Math.hypot(e.x1! + vx * t - x, e.y1! + vy * t - y)
+    }
+    const hit = Math.max(elecR(px, e.k) * 1.3, 10 * px)
+    if (d < hit && (!best || d < best.d)) best = { e, d }
+  }
+  return best?.e ?? null
+}
+
+function elecTip(e: PlanElecPoint | null, cx: number, cy: number) {
+  if (!e) {
+    tip.value = null
+    return
+  }
+  const kind = ELEC_KINDS[e.k]
+  let title = kind.label
+  let sub = e.note || kind.hint
+  if (e.pt && e.k === 'switch') sub = 'Switches ' + describeSwitched(e.pt, props.plan.elec!.points).join(', ')
+  else if (e.pt) title += ` · point ${e.pt}`
+  tip.value = { x: cx, y: cy, title, sub }
 }
 
 function resize() {
@@ -377,6 +715,7 @@ function onDown(e: PointerEvent) {
 function onMove(e: PointerEvent) {
   const pt = local(e)
   if (!pointers.has(e.pointerId)) {
+    if (e.pointerType === 'mouse') elecTip(elecAt(pt.x, pt.y), pt.x, pt.y)
     const h = roomAt(pt.x, pt.y)
     if (h !== hover.value) {
       hover.value = h
@@ -395,6 +734,7 @@ function onMove(e: PointerEvent) {
   }
   if (!last) return
   moved += Math.abs(pt.x - last.x) + Math.abs(pt.y - last.y)
+  tip.value = null
   tx += pt.x - last.x
   ty += pt.y - last.y
   last = pt
@@ -414,6 +754,8 @@ function onUp(e: PointerEvent) {
   const touch = e.pointerType !== 'mouse'
   if (moved < (touch ? 12 : 6)) {
     const id = roomAt(pt.x, pt.y)
+    // tapping a symbol on a touch screen explains it (mouse users get this on hover)
+    if (touch) elecTip(elecAt(pt.x, pt.y), pt.x, pt.y)
     // double-tap zooms in on touch screens and keeps the room selected
     if (touch && lastTap && e.timeStamp - lastTap.t < 300 && Math.hypot(pt.x - lastTap.x, pt.y - lastTap.y) < 30) {
       lastTap = null
@@ -450,6 +792,7 @@ function reveal(id: string, bottomInset: number) {
 }
 
 function onLeave() {
+  tip.value = null
   if (hover.value) {
     hover.value = null
     draw()
@@ -459,6 +802,7 @@ function onLeave() {
 function onWheel(e: WheelEvent) {
   e.preventDefault()
   const pt = local(e)
+  tip.value = null
   zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, pt.x, pt.y)
 }
 
@@ -482,8 +826,9 @@ onMounted(() => {
 })
 onBeforeUnmount(() => ro?.disconnect())
 
-watch(() => [props.selected, props.showDims, props.showMep, props.showFurniture, props.units, colorMode.value], draw)
+watch(() => [props.selected, props.showDims, props.showLabels, props.showMep, props.showComm, props.showElec, props.showFurniture, props.units, colorMode.value], draw)
 watch(() => props.showContext, fit)
+watch(() => props.showElec, () => (tip.value = null))
 </script>
 
 <template>
@@ -501,5 +846,13 @@ watch(() => props.showContext, fit)
       @pointerleave="onLeave"
       @wheel="onWheel"
     />
+    <div
+      v-if="tip"
+      class="pointer-events-none absolute z-10 max-w-60 rounded-md bg-inverted px-2.5 py-1.5 text-xs text-inverted shadow-lg"
+      :style="{ left: Math.min(tip.x + 14, cssW - 250) + 'px', top: Math.max(tip.y - 52, 4) + 'px' }"
+    >
+      <div class="font-semibold">{{ tip.title }}</div>
+      <div class="opacity-80">{{ tip.sub }}</div>
+    </div>
   </div>
 </template>

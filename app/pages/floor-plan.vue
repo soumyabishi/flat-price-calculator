@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import planJson from '~/data/flat06-plan.json'
-import type { PlanData } from '~/types/floor-plan'
+import type { PlanCommKind, PlanData, PlanElecKind } from '~/types/floor-plan'
 
 useHead({
   title: 'FlatBuy — Flat 06 Floor Plan',
@@ -13,7 +13,10 @@ const plan = planJson as unknown as PlanData
 
 const selected = ref<string | null>(null)
 const showDims = ref(true)
+const showLabels = ref(true)
 const showMep = ref(false)
+const showComm = ref(false)
+const showElec = ref(false)
 const showFurniture = ref(false)
 const showContext = ref(true)
 const units = ref<'ftin' | 'mm'>('ftin')
@@ -42,6 +45,49 @@ const roomMep = computed(() => {
   if (!room.value) return []
   const pts = plan.mep.filter(m => m.r === room.value!.mep)
   return SHEETS.map(sh => ({ ...sh, labels: pts.filter(m => m.s === sh.key).map(m => m.l) })).filter(g => g.labels.length)
+})
+
+// phone / TV / internet / intercom outlets in the selected room, grouped by the plate they share and the wall they're on
+const roomComm = computed(() => {
+  if (!room.value || !plan.comm) return []
+  const [rx = 0, ry = 0, rw = 0, rh = 0] = room.value.rect
+  const pts = plan.comm.outlets.filter(o => o.room === room.value!.id)
+  const groups: { kinds: PlanCommKind[], wall: string, x: number, y: number }[] = []
+  for (const o of pts) {
+    const g = groups.find(g => Math.hypot(g.x - o.x, g.y - o.y) < 40)
+    if (g) {
+      g.kinds.push(o.k)
+      continue
+    }
+    const gaps = { north: o.y - ry, south: ry + rh - o.y, west: o.x - rx, east: rx + rw - o.x }
+    const wall = (Object.keys(gaps) as (keyof typeof gaps)[]).reduce((a, b) => (gaps[a] <= gaps[b] ? a : b))
+    groups.push({ kinds: [o.k], wall, x: o.x, y: o.y })
+  }
+  return groups
+})
+const commCounts = computed(() => {
+  const n: Partial<Record<PlanCommKind, number>> = {}
+  for (const o of plan.comm?.outlets ?? []) n[o.k] = (n[o.k] ?? 0) + 1
+  return n
+})
+
+// lights, fans, boards and sockets in the selected room, one row per kind
+const ELEC_ORDER: PlanElecKind[] = ['ceiling', 'wall', 'tube', 'mirror', 'foot', 'wardrobe', 'fan', 'exhaust', 'switch', 'socket', 'db', 'buzzer', 'bell']
+const roomElec = computed(() => {
+  if (!room.value || !plan.elec) return []
+  const pts = plan.elec.points.filter(e => e.room === room.value!.id)
+  return ELEC_ORDER.map((k) => {
+    const of = pts.filter(e => e.k === k)
+    const detail = k === 'switch'
+      ? of.filter(e => e.pt).map(e => describeSwitched(e.pt!, plan.elec!.points).join(', ')).join(' · ')
+      : of.map(e => e.note).filter(Boolean).join(' · ')
+    return { k, n: of.length, detail }
+  }).filter(g => g.n)
+})
+const elecCounts = computed(() => {
+  const n: Partial<Record<PlanElecKind, number>> = {}
+  for (const e of plan.elec?.points ?? []) n[e.k] = (n[e.k] ?? 0) + 1
+  return n
 })
 
 // sizes and area come from the architect's figured dimensions, not the drawn geometry
@@ -105,7 +151,10 @@ const area = computed(() => {
             </UButton>
           </div>
         </div>
+        <USwitch v-model="showLabels" label="Room names" />
         <USwitch v-model="showMep" label="Electrical & fire points" />
+        <USwitch v-model="showElec" label="Lights, fans & sockets" />
+        <USwitch v-model="showComm" label="Phone, TV & internet" />
         <USwitch v-model="showFurniture" label="Architect's furniture" />
         <USwitch v-model="showContext" label="Corridor & neighbours" />
       </div>
@@ -125,7 +174,10 @@ const area = computed(() => {
           :plan="plan"
           :selected="selected"
           :show-dims="showDims"
+          :show-labels="showLabels"
           :show-mep="showMep"
+          :show-comm="showComm"
+          :show-elec="showElec"
           :show-furniture="showFurniture"
           :show-context="showContext"
           :units="units"
@@ -134,7 +186,7 @@ const area = computed(() => {
       </div>
 
       <aside
-        v-if="room || showMep"
+        v-if="room || showMep || showComm || showElec"
         ref="sheet"
         class="absolute z-10 flex flex-col gap-3 overflow-y-auto pointer-events-none
                inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[45%]
@@ -166,6 +218,34 @@ const area = computed(() => {
               </div>
             </div>
           </div>
+          <div v-if="roomElec.length" class="mt-4">
+            <h3 class="text-sm font-semibold text-highlighted mb-2">Lights, fans &amp; sockets</h3>
+            <ul class="space-y-1.5 text-sm">
+              <li v-for="g in roomElec" :key="g.k" class="flex items-start gap-2">
+                <ElecIcon :kind="g.k" :size="18" class="mt-px" />
+                <span>
+                  <span class="tabular-num">{{ g.n }} ×</span> {{ ELEC_KINDS[g.k].label.toLowerCase() }}
+                  <span v-if="g.detail" class="block text-xs text-muted">{{ g.k === 'switch' ? 'For ' : '' }}{{ g.detail }}</span>
+                </span>
+              </li>
+            </ul>
+          </div>
+          <div v-if="roomComm.length" class="mt-4">
+            <h3 class="text-sm font-semibold text-highlighted mb-2">Phone, TV &amp; internet</h3>
+            <ul class="space-y-1.5 text-sm">
+              <li v-for="(g, i) in roomComm" :key="i" class="flex items-start gap-2">
+                <span class="flex gap-0.5 shrink-0 mt-0.5">
+                  <span
+                    v-for="k in g.kinds"
+                    :key="k"
+                    class="inline-flex items-center justify-center rounded-full text-[9px] font-bold text-white size-5"
+                    :style="{ background: COMM_KINDS[k].color }"
+                  >{{ COMM_KINDS[k].badge }}</span>
+                </span>
+                <span>{{ g.kinds.map(k => COMM_KINDS[k].label.replace(' outlet', '')).join(' + ') }} <span class="text-muted">· {{ g.wall }} wall</span></span>
+              </li>
+            </ul>
+          </div>
           <p class="mt-4 text-xs text-muted">
             Furniture layouts for this room will open here.
           </p>
@@ -180,6 +260,57 @@ const area = computed(() => {
           </ul>
           <p class="mt-2 text-xs text-muted">
             Positions are the labels on the MEP drawings, accurate to about ±300 mm. Heights aren't on the drawings.
+          </p>
+        </UCard>
+
+        <UCard v-if="showElec && plan.elec" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+          <h3 class="text-sm font-semibold text-highlighted mb-2">Lights, fans &amp; sockets</h3>
+          <ul class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:text-sm sm:grid-cols-1 sm:gap-y-2">
+            <li v-for="k in ELEC_ORDER" :key="k" class="flex items-start gap-1.5 sm:gap-2">
+              <ElecIcon :kind="k" :size="16" class="sm:hidden" />
+              <ElecIcon :kind="k" class="hidden sm:block mt-px" />
+              <span>
+                <span class="text-highlighted">{{ k === 'db' ? 'DB (MCBs)' : ELEC_KINDS[k].label }}</span> <span class="text-muted tabular-num whitespace-nowrap">× {{ elecCounts[k] ?? 0 }}</span>
+                <span class="hidden sm:block text-xs text-muted">{{ ELEC_KINDS[k].hint }}</span>
+              </span>
+            </li>
+          </ul>
+          <p class="mt-2 text-xs text-muted">
+            <span class="sm:hidden">Tap a symbol to see what it is.</span>
+            <span class="hidden sm:inline">Hover a symbol to see what it is. Zoom in to see each point's number: a switchboard's numbers are the lights and fans (F1–F8) it switches.</span>
+          </p>
+        </UCard>
+
+        <UCard v-if="showComm && plan.comm" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+          <h3 class="text-sm font-semibold text-highlighted mb-2">Phone, TV &amp; internet</h3>
+          <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-1 sm:gap-y-2">
+            <li v-for="(k, key) in COMM_KINDS" :key="key" class="flex items-start gap-2">
+              <span class="inline-flex items-center justify-center rounded-full text-[9px] font-bold text-white size-6 shrink-0" :style="{ background: k.color }">{{ k.badge }}</span>
+              <span>
+                <span class="text-highlighted"><span class="sm:hidden">{{ k.label.replace(' outlet', '') }}</span><span class="hidden sm:inline">{{ k.label }}</span></span> <span class="text-muted tabular-num whitespace-nowrap">× {{ commCounts[key] ?? 0 }}</span>
+                <span class="hidden sm:block text-xs text-muted">{{ k.hint }}</span>
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="inline-flex items-center justify-center rounded text-[10px] font-bold text-white size-6 shrink-0" :style="{ background: COMM_ROUTE_COLOR }">J</span>
+              <span>
+                <span class="text-highlighted">Junction box</span>
+                <span class="hidden sm:block text-xs text-muted">The building's cable comes in here (dotted line) and is split to every room. Drawing room, west wall.</span>
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-6 shrink-0 mt-2 border-t-2 border-dashed" :style="{ borderColor: COMM_ROUTE_COLOR }" />
+              <span>
+                <span class="text-highlighted">Conduit run</span>
+                <span class="hidden sm:block text-xs text-muted">Pipes in the ceiling slab, dropping down the wall at each outlet. Don't drill along these lines.</span>
+              </span>
+            </li>
+          </ul>
+          <p class="mt-2 text-xs text-muted sm:hidden">
+            Dashed lines are pipes in the ceiling slab: don't drill along them.
+          </p>
+          <p class="mt-2 text-xs text-muted hidden sm:block">
+            From the as-built communication drawing. Routes are simplified; outlet positions are as drawn.
           </p>
         </UCard>
       </aside>
