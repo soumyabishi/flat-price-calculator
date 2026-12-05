@@ -80,10 +80,138 @@ function text(ctx: CanvasRenderingContext2D, t: PlanText, color: string, weight 
   if (t.d === -1) ctx.rotate(-Math.PI / 2)
   else if (t.d === 1) ctx.rotate(Math.PI / 2)
   ctx.fillStyle = color
-  ctx.font = `${weight} ${t.s * scale}px Figtree, system-ui, sans-serif`
+  ctx.font = `${weight} ${t.s * scale}px ${FONT}`
   ctx.textBaseline = 'alphabetic'
   t.t.split('\n').forEach((line, i) => ctx.fillText(line, 0, i * t.s * 1.15))
   ctx.restore()
+}
+
+
+// ---- label placement: keep room names and dimension figures from overlapping ----
+type Box = [number, number, number, number] // x0, y0, x1, y1 in plan units
+const FONT = 'Figtree, system-ui, sans-serif'
+const LABEL_SCALE = 0.78
+const DIM_SCALE = 0.72
+
+function isName(t: string) {
+  return /[A-Z]{3}/.test(t) && !/WIDE$/.test(t)
+}
+
+function textBox(ctx: CanvasRenderingContext2D, t: PlanText, weight: number, scale: number): Box {
+  const fs = t.s * scale
+  ctx.font = `${weight} ${fs}px ${FONT}`
+  const lines = t.t.split('\n')
+  const w = Math.max(...lines.map(l => ctx.measureText(l).width))
+  const asc = fs * 0.76
+  const desc = fs * 0.22 + (lines.length - 1) * t.s * 1.15
+  const pad = fs * 0.12
+  if (t.d === -1) return [t.x - asc - pad, t.y - w - pad, t.x + desc + pad, t.y + pad]
+  if (t.d === 1) return [t.x - desc - pad, t.y - pad, t.x + asc + pad, t.y + w + pad]
+  return [t.x - pad, t.y - asc - pad, t.x + w + pad, t.y + desc + pad]
+}
+
+function overlap(a: Box, b: Box) {
+  const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0])
+  const h = Math.min(a[3], b[3]) - Math.max(a[1], b[1])
+  return w > 0 && h > 0 ? w * h : 0
+}
+
+const shift = (b: Box, dx: number, dy: number): Box => [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]
+
+let layoutKey = ''
+let placed: { labels: PlanText[], dims: PlanText[] } = { labels: [], dims: [] }
+
+function layout(ctx: CanvasRenderingContext2D) {
+  const key = props.units + '|' + props.showDims
+  if (key === layoutKey) return placed
+  // the source drawing repeats some figures on top of each other: keep one of each
+  const uniq = props.plan.dimTexts.filter((t, i, all) => all.findIndex(o => o.t === t.t && Math.abs(o.x - t.x) < 3 && Math.abs(o.y - t.y) < 3) === i)
+  const dims = uniq.map(t => (props.units === 'mm' ? { ...t } : { ...t, t: ftIn(t.t) }))
+  const dimBoxes = props.showDims ? dims.map(t => textBox(ctx, t, 500, DIM_SCALE)) : []
+
+  // 1. room name with its size underneath, centred in the room; nudged only if a dimension figure is in the way
+  const src = props.plan.labels.flatMap(t => t.t.split('\n').map(line => ({ ...t, t: line })))
+  const groups = new Map<string, PlanText[]>()
+  const loose: PlanText[] = []
+  for (const t of src) {
+    const r = props.plan.rooms.find(({ rect: [x = 0, y = 0, w = 0, h = 0] }) => t.x >= x && t.x <= x + w && t.y >= y && t.y <= y + h)
+    if (r) groups.set(r.id, [...(groups.get(r.id) ?? []), t])
+    else loose.push({ ...t })
+  }
+  const labels: PlanText[] = [...loose]
+  const labelBoxes: Box[] = loose.map(t => textBox(ctx, t, isName(t.t) ? 700 : 500, LABEL_SCALE))
+  for (const [id, lines] of groups) {
+    const room = props.plan.rooms.find(r => r.id === id)!
+    const [rx = 0, ry = 0, rw = 0, rh = 0] = room.rect
+    const [cx, cy] = room.center ?? [rx + rw / 2, ry + rh / 2]
+    lines.sort((a, b) => Number(isName(b.t)) - Number(isName(a.t)))
+    // stack the lines centred on (cx, cy)
+    const metrics = lines.map((t) => {
+      const fs = t.s * LABEL_SCALE
+      ctx.font = `${isName(t.t) ? 700 : 500} ${fs}px ${FONT}`
+      return { w: ctx.measureText(t.t).width, fs }
+    })
+    const gap = 0.45
+    const total = metrics.reduce((sum, m, i) => sum + m.fs * (i ? 1 + gap : 1), 0)
+    let base = cy - total / 2
+    const stacked = lines.map((t, i) => {
+      base += metrics[i]!.fs * (i ? 1 + gap : 1)
+      return { ...t, d: 0, x: cx - metrics[i]!.w / 2, y: base - metrics[i]!.fs * 0.12 }
+    })
+    const boxes = stacked.map(t => textBox(ctx, t, isName(t.t) ? 700 : 500, LABEL_SCALE))
+    let best = { dx: 0, dy: 0, score: Infinity }
+    if (props.showDims) {
+      const block: Box = [Math.min(...boxes.map(b => b[0])), Math.min(...boxes.map(b => b[1])), Math.max(...boxes.map(b => b[2])), Math.max(...boxes.map(b => b[3]))]
+      for (let dy = -160; dy <= 160; dy += 4) {
+        for (let dx = -160; dx <= 160; dx += 4) {
+          const b = shift(block, dx, dy)
+          if (b[0] < rx + 4 || b[2] > rx + rw - 4 || b[1] < ry + 4 || b[3] > ry + rh - 4) continue
+          let hit = 0
+          for (const d of dimBoxes) hit += overlap(b, d)
+          const score = hit * 1000 + Math.hypot(dx, dy)
+          if (score < best.score) best = { dx, dy, score }
+        }
+      }
+    }
+    if (!isFinite(best.score)) best = { dx: 0, dy: 0, score: 0 }
+    stacked.forEach((t, j) => {
+      t.x += best.dx
+      t.y += best.dy
+      labels.push(t)
+      labelBoxes.push(shift(boxes[j]!, best.dx, best.dy))
+    })
+  }
+
+  // 2. slide any dimension figure that still collides along its own dimension line
+  if (props.showDims) {
+    const taken: Box[] = [...labelBoxes]
+    dims.forEach((t, i) => {
+      const b0 = dimBoxes[i]!
+      const along = (k: number): [number, number] => (t.d ? [0, k] : [k, 0])
+      let pick: [number, number] = [0, 0]
+      let bestHit = taken.reduce((s, o) => s + overlap(b0, o), 0)
+      if (bestHit > 0) {
+        for (let n = 2; n <= 70; n += 2) {
+          for (const k of [n, -n]) {
+            const [dx, dy] = along(k)
+            const hit = taken.reduce((s, o) => s + overlap(shift(b0, dx, dy), o), 0)
+            if (hit < bestHit) {
+              bestHit = hit
+              pick = [dx, dy]
+            }
+          }
+          if (bestHit === 0) break
+        }
+      }
+      t.x += pick[0]
+      t.y += pick[1]
+      taken.push(shift(b0, pick[0], pick[1]))
+    })
+  }
+
+  layoutKey = key
+  placed = { labels, dims }
+  return placed
 }
 
 function draw() {
@@ -93,6 +221,8 @@ function draw() {
   if (!ctx) return
   const dpr = window.devicePixelRatio || 1
   const p = palette()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  const lay = layout(ctx)
   const px = 1 / s // one screen pixel in plan units
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -151,15 +281,13 @@ function draw() {
     }
     ctx.lineWidth = 1.4 * px
     ctx.stroke()
-    for (const t of props.plan.dimTexts) {
-      text(ctx, props.units === 'mm' ? t : { ...t, t: ftIn(t.t) }, p.dimText, 500, 0.72)
-    }
+    for (const t of lay.dims) text(ctx, t, p.dimText, 500, DIM_SCALE)
   }
 
   // room names + sizes
-  for (const t of props.plan.labels) {
-    const isName = /[A-Z]{3}/.test(t.t) && !/WIDE$/.test(t.t)
-    text(ctx, t, isName ? p.label : p.sub, isName ? 700 : 500, 0.78)
+  for (const t of lay.labels) {
+    const name = isName(t.t)
+    text(ctx, t, name ? p.label : p.sub, name ? 700 : 500, LABEL_SCALE)
   }
   for (const t of props.plan.misc) text(ctx, t, p.sub, 500, 0.7)
 
@@ -292,7 +420,10 @@ onMounted(() => {
   ro = new ResizeObserver(resize)
   if (wrap.value) ro.observe(wrap.value)
   resize()
-  document.fonts?.ready.then(draw)
+  document.fonts?.ready.then(() => {
+    layoutKey = ''
+    draw()
+  })
 })
 onBeforeUnmount(() => ro?.disconnect())
 
