@@ -2,8 +2,8 @@
 // Same glyphs FloorPlanCanvas draws for the electrical layer, as small SVGs for the legend and room card.
 import type { PlanElecKind } from '~/types/floor-plan'
 
-const props = withDefaults(defineProps<{ kind: PlanElecKind, size?: number }>(), { size: 20 })
-const col = computed(() => elecColor(props.kind))
+const props = withDefaults(defineProps<{ kind: PlanElecKind, size?: number, color?: string }>(), { size: 20, color: undefined })
+const col = computed(() => props.color ?? elecColor(props.kind))
 const rays = Array.from({ length: 8 }, (_, i) => {
   const a = (i * Math.PI) / 4
   return { x1: Math.cos(a) * 5.5, y1: Math.sin(a) * 5.5, x2: Math.cos(a) * 8.5, y2: Math.sin(a) * 8.5 }

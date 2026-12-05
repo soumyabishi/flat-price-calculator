@@ -57,4 +57,33 @@ export type PlanData = {
   context?: PlanContext
   comm?: PlanComm
   elec?: PlanElec
+  fire?: PlanFire
+  firefighting?: PlanFirefighting
+  ac?: PlanAc
+}
+
+// Fire alarm detectors and the piped-gas (LPG) line, from the fire alarm & LPG layout.
+export type PlanFireKind = 'smoke' | 'heat' | 'gas' | 'duct' | 'valve' | 'prs' | 'meter' | 'hob'
+export type PlanFire = {
+  source: string
+  cable: number[][][] // fire-alarm cable runs (polylines) in the ceiling
+  gas: number[][] // gas pipe: duct → valve → regulator → meter → hob
+  points: { k: PlanFireKind, x: number, y: number, room: string, side?: 'n' | 's' | 'e' | 'w', note?: string }[]
+}
+
+// Sprinklers, their water pipes and the corridor extinguishers, from the fire fighting layout.
+export type PlanFfKind = 'sprinkler' | 'ext-co2' | 'ext-water'
+export type PlanFirefighting = {
+  source: string
+  pipes: { d: number, pts: number[][] }[] // sprinkler mains, d = pipe size in mm
+  // wall sprinklers: x,y on the wall face; from = the point on the main it branches off
+  points: { k: PlanFfKind, x: number, y: number, room: string, side?: 'n' | 's' | 'e' | 'w', from?: [number, number], note?: string }[]
+}
+
+// Split ACs, geysers and their power conduits, from the Power & AC layout.
+export type PlanAcKind = 'ac' | 'acsw' | 'odu' | 'geyser' | 'gsw'
+export type PlanAc = {
+  source: string
+  conduits: number[][][] // 25 mm power conduits from the DB to each AC point and geyser switch
+  points: { k: PlanAcKind, pt: string, x: number, y: number, room: string, side?: 'n' | 's' | 'e' | 'w', note?: string }[]
 }

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import planJson from '~/data/flat06-plan.json'
-import type { PlanCommKind, PlanData, PlanElecKind } from '~/types/floor-plan'
+import type { PlanAcKind, PlanCommKind, PlanData, PlanElecKind, PlanFfKind, PlanFireKind } from '~/types/floor-plan'
 
 useHead({
   title: 'FlatBuy — Flat 06 Floor Plan',
   meta: [
-    { name: 'description', content: 'Interactive typical floor plan of Flat 06, Block F, Rajapushpa Imperia — dimensions in millimetres, electrical and fire points, room by room.' },
+    { name: 'description', content: 'Interactive typical floor plan of Flat 06, Block F, Rajapushpa Imperia — dimensions, electrical, AC, phone and fire safety layers, room by room.' },
   ],
 })
 
@@ -14,9 +14,11 @@ const plan = planJson as unknown as PlanData
 const selected = ref<string | null>(null)
 const showDims = ref(true)
 const showLabels = ref(true)
-const showMep = ref(false)
 const showComm = ref(false)
 const showElec = ref(false)
+const showFire = ref(false)
+const showFf = ref(false)
+const showAc = ref(false)
 const showFurniture = ref(false)
 const showContext = ref(true)
 const units = ref<'ftin' | 'mm'>('ftin')
@@ -33,18 +35,6 @@ watch(selected, async (id) => {
   if (!sheet.value || window.matchMedia('(min-width: 640px)').matches) return
   const main = sheet.value.parentElement!.getBoundingClientRect()
   view.value?.reveal(id, main.bottom - sheet.value.getBoundingClientRect().top)
-})
-
-const SHEETS = [
-  { key: 'e', label: 'Electrical', color: '#d97706' },
-  { key: 'p', label: 'Power & AC', color: '#2563eb' },
-  { key: 'f', label: 'Fire alarm & LPG', color: '#dc2626' },
-] as const
-
-const roomMep = computed(() => {
-  if (!room.value) return []
-  const pts = plan.mep.filter(m => m.r === room.value!.mep)
-  return SHEETS.map(sh => ({ ...sh, labels: pts.filter(m => m.s === sh.key).map(m => m.l) })).filter(g => g.labels.length)
 })
 
 // phone / TV / internet / intercom outlets in the selected room, grouped by the plate they share and the wall they're on
@@ -84,6 +74,46 @@ const roomElec = computed(() => {
     return { k, n: of.length, detail }
   }).filter(g => g.n)
 })
+// fire alarm & gas items in the selected room, one row per kind
+const FIRE_ORDER: PlanFireKind[] = ['smoke', 'heat', 'gas', 'hob', 'meter', 'prs', 'valve', 'duct']
+const roomFire = computed(() => {
+  if (!room.value || !plan.fire) return []
+  const pts = plan.fire.points.filter(f => f.room === room.value!.id)
+  return FIRE_ORDER.map(k => ({ k, n: pts.filter(f => f.k === k).length, note: pts.find(f => f.k === k)?.note })).filter(g => g.n)
+})
+const fireCounts = computed(() => {
+  const n: Partial<Record<PlanFireKind, number>> = {}
+  for (const f of plan.fire?.points ?? []) n[f.k] = (n[f.k] ?? 0) + 1
+  return n
+})
+
+// sprinklers in the selected room
+const roomFf = computed(() => {
+  if (!room.value || !plan.firefighting) return []
+  const pts = plan.firefighting.points.filter(f => f.room === room.value!.id)
+  const kinds = [...new Set(pts.map(f => f.k))]
+  return kinds.map(k => ({ k, n: pts.filter(f => f.k === k).length, wall: pts.find(f => f.k === k)?.side }))
+})
+const FF_ORDER: PlanFfKind[] = ['sprinkler', 'ext-co2', 'ext-water']
+const ffCounts = computed(() => {
+  const n: Partial<Record<PlanFfKind, number>> = {}
+  for (const f of plan.firefighting?.points ?? []) n[f.k] = (n[f.k] ?? 0) + 1
+  return n
+})
+
+// ACs and geysers in the selected room
+const AC_ORDER: PlanAcKind[] = ['ac', 'acsw', 'geyser', 'gsw', 'odu']
+const roomAc = computed(() => {
+  if (!room.value || !plan.ac) return []
+  return plan.ac.points.filter(a => a.room === room.value!.id)
+    .sort((a, b) => AC_ORDER.indexOf(a.k) - AC_ORDER.indexOf(b.k))
+})
+const acCounts = computed(() => {
+  const n: Partial<Record<PlanAcKind, number>> = {}
+  for (const a of plan.ac?.points ?? []) n[a.k] = (n[a.k] ?? 0) + 1
+  return n
+})
+
 const elecCounts = computed(() => {
   const n: Partial<Record<PlanElecKind, number>> = {}
   for (const e of plan.elec?.points ?? []) n[e.k] = (n[e.k] ?? 0) + 1
@@ -152,9 +182,11 @@ const area = computed(() => {
           </div>
         </div>
         <USwitch v-model="showLabels" label="Room names" />
-        <USwitch v-model="showMep" label="Electrical & fire points" />
         <USwitch v-model="showElec" label="Lights, fans & sockets" />
         <USwitch v-model="showComm" label="Phone, TV & internet" />
+        <USwitch v-model="showFire" label="Fire alarm & gas" />
+        <USwitch v-model="showFf" label="Sprinklers & extinguishers" />
+        <USwitch v-model="showAc" label="ACs & geysers" />
         <USwitch v-model="showFurniture" label="Architect's furniture" />
         <USwitch v-model="showContext" label="Corridor & neighbours" />
       </div>
@@ -175,9 +207,11 @@ const area = computed(() => {
           :selected="selected"
           :show-dims="showDims"
           :show-labels="showLabels"
-          :show-mep="showMep"
           :show-comm="showComm"
           :show-elec="showElec"
+          :show-fire="showFire"
+          :show-ff="showFf"
+          :show-ac="showAc"
           :show-furniture="showFurniture"
           :show-context="showContext"
           :units="units"
@@ -186,7 +220,7 @@ const area = computed(() => {
       </div>
 
       <aside
-        v-if="room || showMep || showComm || showElec"
+        v-if="room || showComm || showElec || showFire || showFf || showAc"
         ref="sheet"
         class="absolute z-10 flex flex-col gap-3 overflow-y-auto pointer-events-none
                inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[45%]
@@ -207,17 +241,6 @@ const area = computed(() => {
             <dt class="text-muted">Area</dt>
             <dd class="tabular-num">≈ {{ area }}</dd>
           </dl>
-          <div v-if="roomMep.length" class="mt-4">
-            <h3 class="text-sm font-semibold text-highlighted mb-2">Service points</h3>
-            <div v-for="g in roomMep" :key="g.key" class="mb-2">
-              <div class="flex items-center gap-2 text-xs text-muted mb-1">
-                <span class="size-2 rounded-full" :style="{ background: g.color }" />{{ g.label }}
-              </div>
-              <div class="flex flex-wrap gap-1">
-                <UBadge v-for="l in g.labels" :key="l" color="neutral" variant="subtle" size="sm">{{ l }}</UBadge>
-              </div>
-            </div>
-          </div>
           <div v-if="roomElec.length" class="mt-4">
             <h3 class="text-sm font-semibold text-highlighted mb-2">Lights, fans &amp; sockets</h3>
             <ul class="space-y-1.5 text-sm">
@@ -241,20 +264,38 @@ const area = computed(() => {
               </li>
             </ul>
           </div>
+          <div v-if="roomFire.length" class="mt-4">
+            <h3 class="text-sm font-semibold text-highlighted mb-2">Fire alarm &amp; gas</h3>
+            <ul class="space-y-1.5 text-sm">
+              <li v-for="g in roomFire" :key="g.k" class="flex items-start gap-2">
+                <FireIcon :kind="g.k" :size="18" class="mt-px" />
+                <span>
+                  <span v-if="g.n > 1" class="tabular-num">{{ g.n }} × </span>{{ g.n > 1 ? FIRE_KINDS[g.k].label.toLowerCase() + 's' : FIRE_KINDS[g.k].label }}
+                  <span v-if="g.note" class="block text-xs text-muted">{{ g.note }}</span>
+                </span>
+              </li>
+            </ul>
+          </div>
+          <div v-if="roomFf.length" class="mt-4">
+            <h3 class="text-sm font-semibold text-highlighted mb-2">Fire fighting</h3>
+            <ul class="space-y-1.5 text-sm">
+              <li v-for="g in roomFf" :key="g.k" class="flex items-start gap-2">
+                <FireIcon :kind="g.k" :size="18" class="mt-px" />
+                <span>{{ g.n > 1 ? `${g.n} × ` : '' }}{{ FF_KINDS[g.k].label.toLowerCase() }}<span v-if="g.wall" class="text-muted"> · {{ WALL_NAME[g.wall] }} wall</span></span>
+              </li>
+            </ul>
+          </div>
+          <div v-if="roomAc.length" class="mt-4">
+            <h3 class="text-sm font-semibold text-highlighted mb-2">ACs &amp; geysers</h3>
+            <ul class="space-y-1.5 text-sm">
+              <li v-for="a in roomAc" :key="a.k + a.pt" class="flex items-start gap-2">
+                <AcIcon :kind="a.k" :size="18" class="mt-px" />
+                <span>{{ AC_KINDS[a.k].label }} {{ a.pt }}<span v-if="a.side" class="text-muted"> · {{ WALL_NAME[a.side] }} wall</span></span>
+              </li>
+            </ul>
+          </div>
           <p class="mt-4 text-xs text-muted">
             Furniture layouts for this room will open here.
-          </p>
-        </UCard>
-
-        <UCard v-if="showMep" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
-          <h3 class="text-sm font-semibold text-highlighted mb-2">Point legend</h3>
-          <ul class="space-y-1 text-sm">
-            <li v-for="sh in SHEETS" :key="sh.key" class="flex items-center gap-2">
-              <span class="size-2.5 rounded-full" :style="{ background: sh.color }" />{{ sh.label }}
-            </li>
-          </ul>
-          <p class="mt-2 text-xs text-muted">
-            Positions are the labels on the MEP drawings, accurate to about ±300 mm. Heights aren't on the drawings.
           </p>
         </UCard>
 
@@ -273,6 +314,84 @@ const area = computed(() => {
           <p class="mt-2 text-xs text-muted">
             <span class="sm:hidden">Tap a symbol to see what it is.</span>
             <span class="hidden sm:inline">Hover a symbol to see what it is. Zoom in to see each point's number: a switchboard's numbers are the lights and fans (F1–F8) it switches.</span>
+          </p>
+        </UCard>
+
+        <UCard v-if="showFire && plan.fire" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+          <h3 class="text-sm font-semibold text-highlighted mb-2">Fire alarm &amp; gas</h3>
+          <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-1 sm:gap-y-2">
+            <li v-for="k in FIRE_ORDER" :key="k" class="flex items-start gap-2">
+              <FireIcon :kind="k" :size="24" />
+              <span>
+                <span class="text-highlighted">{{ FIRE_KINDS[k].label }}</span> <span v-if="(fireCounts[k] ?? 0) > 1" class="text-muted tabular-num whitespace-nowrap">× {{ fireCounts[k] }}</span>
+                <span class="hidden sm:block text-xs text-muted">{{ FIRE_KINDS[k].hint }}</span>
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-6 shrink-0 mt-2 border-t-[3px] border-dotted" :style="{ borderColor: FIRE_CABLE_COLOR }" />
+              <span>
+                <span class="text-highlighted">Alarm cable</span>
+                <span class="hidden sm:block text-xs text-muted">Runs in the ceiling from the corridor to each detector.</span>
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-6 h-1.5 shrink-0 mt-1.5 rounded-full" :style="{ background: GAS_PIPE_COLOR }" />
+              <span>
+                <span class="text-highlighted">Gas pipe</span>
+                <span class="hidden sm:block text-xs text-muted">From the duct in the utility, along the wall to the hob. Don't drill along it.</span>
+              </span>
+            </li>
+          </ul>
+          <p class="mt-2 text-xs text-muted">
+            From the fire alarm &amp; LPG layout. Hooters, call points and the talk-back unit are in the common corridor, not in the flat.
+          </p>
+        </UCard>
+
+        <UCard v-if="showFf && plan.firefighting" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+          <h3 class="text-sm font-semibold text-highlighted mb-2">Sprinklers &amp; extinguishers</h3>
+          <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-1 sm:gap-y-2">
+            <li v-for="k in FF_ORDER" :key="k" class="flex items-start gap-2">
+              <FireIcon :kind="k" :size="24" />
+              <span>
+                <span class="text-highlighted">{{ FF_KINDS[k].label }}</span> <span v-if="(ffCounts[k] ?? 0) > 1" class="text-muted tabular-num whitespace-nowrap">× {{ ffCounts[k] }}</span>
+                <span class="hidden sm:block text-xs text-muted">{{ FF_KINDS[k].hint }}</span>
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-6 h-1.5 shrink-0 mt-1.5 rounded-full" :style="{ background: FF_PIPE_COLOR }" />
+              <span>
+                <span class="text-highlighted">Sprinkler pipe</span>
+                <span class="hidden sm:block text-xs text-muted">Water main in the ceiling, 40 mm from the corridor down to 25 mm. Don't drill along it.</span>
+              </span>
+            </li>
+          </ul>
+          <p class="mt-2 text-xs text-muted">
+            From the fire fighting layout. Each bedroom, the drawing, dining and living rooms and the kitchen have one wall sprinkler.
+          </p>
+        </UCard>
+
+        <UCard v-if="showAc && plan.ac" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+          <h3 class="text-sm font-semibold text-highlighted mb-2">ACs &amp; geysers</h3>
+          <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-1 sm:gap-y-2">
+            <li v-for="k in AC_ORDER" :key="k" class="flex items-start gap-2">
+              <AcIcon :kind="k" :size="24" />
+              <span>
+                <span class="text-highlighted">{{ AC_KINDS[k].label }}</span> <span v-if="k !== 'odu'" class="text-muted tabular-num whitespace-nowrap">× {{ acCounts[k] ?? 0 }}</span>
+                <span class="hidden sm:block text-xs text-muted">{{ AC_KINDS[k].hint }}</span>
+              </span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-6 shrink-0 mt-2 border-t-2 border-dashed" :style="{ borderColor: AC_CONDUIT_COLOR }" />
+              <span>
+                <span class="text-highlighted">Power conduit</span>
+                <span class="hidden sm:block text-xs text-muted">25 mm conduit in the ceiling from the DB by the main door. Don't drill along it.</span>
+              </span>
+            </li>
+          </ul>
+          <p class="mt-2 text-xs text-muted">
+            <span class="sm:hidden">Tap an AC or geyser to see its switch.</span>
+            <span class="hidden sm:inline">Hover an AC or geyser to see its switch, and the reverse.</span>
+            From the Power &amp; AC layout. AC switches are where their conduit ends (AC2, AC3 and AC6 by their labels, as they share a geyser's conduit). The drawing doesn't show where the indoor units go, so they're drawn beside their switch.
           </p>
         </UCard>
 

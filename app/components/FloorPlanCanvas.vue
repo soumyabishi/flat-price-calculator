@@ -2,20 +2,22 @@
 // Canvas renderer for the Flat 06 typical floor plan.
 // Plan units: 1 unit = 10 mm, origin top-left, x → east, y → south.
 
-import type { PlanData, PlanElecPoint, PlanText } from '~/types/floor-plan'
+import type { PlanAc, PlanData, PlanElecPoint, PlanFire, PlanFirefighting, PlanText } from '~/types/floor-plan'
 
 const props = withDefaults(defineProps<{
   plan: PlanData
   selected?: string | null
   showDims?: boolean
-  showMep?: boolean
   showFurniture?: boolean
   showContext?: boolean
   showComm?: boolean
   showElec?: boolean
+  showFire?: boolean
+  showFf?: boolean
+  showAc?: boolean
   showLabels?: boolean
   units?: 'ftin' | 'mm'
-}>(), { selected: null, showDims: true, showMep: false, showFurniture: false, showContext: true, showComm: false, showElec: false, showLabels: true, units: 'ftin' })
+}>(), { selected: null, showDims: true, showFurniture: false, showContext: true, showComm: false, showElec: false, showFire: false, showFf: false, showAc: false, showLabels: true, units: 'ftin' })
 
 const emit = defineEmits<{ select: [id: string | null] }>()
 
@@ -46,7 +48,6 @@ function ftIn(mmText: string) {
   return ft ? `${ft}'${inch}` : inch
 }
 
-const MEP_COLOR = { e: '#d97706', p: '#2563eb', f: '#dc2626' } as const
 
 function palette() {
   const dark = colorMode.value === 'dark'
@@ -340,26 +341,14 @@ function draw() {
   // lights, fans, switchboards, sockets
   if (props.showElec && props.plan.elec) drawElec(ctx, px, p)
 
-  // electrical, power and fire points
-  if (props.showMep) {
-    const fs = Math.max(11 * px, 9)
-    ctx.font = `600 ${fs}px Figtree, system-ui, sans-serif`
-    ctx.textBaseline = 'middle'
-    for (const m of props.plan.mep) {
-      const col = MEP_COLOR[m.s]
-      ctx.beginPath()
-      ctx.arc(m.x, m.y, Math.max(4 * px, 3), 0, Math.PI * 2)
-      ctx.fillStyle = col
-      ctx.fill()
-      ctx.lineWidth = 1.5 * px
-      ctx.strokeStyle = p.bg
-      ctx.stroke()
-      ctx.lineWidth = 3 * px
-      ctx.strokeText(m.l, m.x + 6 * px, m.y)
-      ctx.fillStyle = col
-      ctx.fillText(m.l, m.x + 6 * px, m.y)
-    }
-  }
+  // fire alarm detectors and the gas line
+  if (props.showFire && props.plan.fire) drawFire(ctx, px, p)
+
+  // split ACs, geysers and their conduits
+  if (props.showAc && props.plan.ac) drawAc(ctx, px, p)
+
+  // sprinklers and their mains
+  if (props.showFf && props.plan.firefighting) drawFf(ctx, px, p)
 }
 
 // draw a 24 × 24 even-odd icon path centred on (x, y) at `size` plan units
@@ -376,6 +365,340 @@ function glyph(ctx: CanvasRenderingContext2D, d: string, x: number, y: number, s
   ctx.lineJoin = 'round'
   ctx.stroke(path)
   ctx.restore()
+}
+
+type FirePoint = PlanFire['points'][number]
+// on-screen radius of a fire/gas symbol, in plan units: detectors a little bigger than the fittings on the pipe
+const fireR = (px: number, f: FirePoint) => FIRE_KINDS[f.k].group === 'alarm'
+  ? Math.min(Math.max(15, 12 * px), 20 * px)
+  : Math.min(Math.max(9, 9 * px), 15 * px)
+// wall-mounted symbols sit in the room with their back on the wall
+function fireCentre(f: FirePoint, px: number) {
+  if (!f.side) return { x: f.x, y: f.y }
+  const [nx, ny] = INTO[f.side]
+  const r = fireR(px, f)
+  return { x: f.x + nx * r, y: f.y + ny * r }
+}
+let fireHot: FirePoint | null = null
+
+function drawFire(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeof palette>) {
+  const fr = props.plan.fire!
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  const poly = (pts: number[][]) => {
+    ctx.beginPath()
+    pts.forEach(([x = 0, y = 0], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+    ctx.stroke()
+  }
+  // fire alarm cable: dotted, as on the drawing
+  ctx.strokeStyle = FIRE_CABLE_COLOR + '30'
+  ctx.lineWidth = Math.max(6 * px, 5)
+  for (const c of fr.cable) poly(c)
+  ctx.strokeStyle = FIRE_CABLE_COLOR
+  ctx.setLineDash([0.1, 5 * px])
+  ctx.lineWidth = 2.6 * px
+  for (const c of fr.cable) poly(c)
+  ctx.setLineDash([])
+  // gas pipe: solid yellow with a dark core, so it reads as a pipe, not a cable
+  ctx.strokeStyle = p.bg
+  ctx.lineWidth = Math.max(7 * px, 5)
+  poly(fr.gas)
+  ctx.strokeStyle = GAS_PIPE_COLOR
+  ctx.lineWidth = Math.max(5 * px, 3.5)
+  poly(fr.gas)
+  ctx.strokeStyle = '#713f12'
+  ctx.lineWidth = Math.max(1.2 * px, 0.8)
+  ctx.setLineDash([8 * px, 6 * px])
+  poly(fr.gas)
+  ctx.setLineDash([])
+
+  // symbols: gas fittings first, detectors on top
+  const order = [...fr.points].sort((a, b) => (FIRE_KINDS[a.k].group === 'alarm' ? 1 : 0) - (FIRE_KINDS[b.k].group === 'alarm' ? 1 : 0))
+  for (const f of order) {
+    const k = FIRE_KINDS[f.k]
+    const r = fireR(px, f)
+    const { x, y } = fireCentre(f, px)
+    if (f === fireHot) {
+      ctx.beginPath()
+      ctx.arc(x, y, r * 1.55, 0, Math.PI * 2)
+      ctx.fillStyle = k.color + '40'
+      ctx.fill()
+    }
+    ctx.beginPath()
+    if (f.k === 'smoke' || f.k === 'heat') ctx.arc(x, y, r, 0, Math.PI * 2)
+    else ctx.roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.35)
+    ctx.fillStyle = k.color
+    ctx.fill()
+    ctx.lineWidth = 2 * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+    glyph(ctx, FIRE_ICON[f.k], x, y, r * 1.3, '#fff')
+  }
+  ctx.restore()
+}
+
+function fireAt(cx: number, cy: number) {
+  if (!props.showFire || !props.plan.fire) return null
+  const x = (cx - tx) / s
+  const y = (cy - ty) / s
+  const px = 1 / s
+  let best: { f: FirePoint, d: number } | null = null
+  for (const f of props.plan.fire.points) {
+    const c = fireCentre(f, px)
+    const d = Math.hypot(c.x - x, c.y - y)
+    if (d < Math.max(fireR(px, f) * 1.3, 10 * px) && (!best || d < best.d)) best = { f, d }
+  }
+  return best?.f ?? null
+}
+
+function fireTip(f: FirePoint | null, cx: number, cy: number) {
+  if (f !== fireHot) {
+    fireHot = f
+    draw()
+  }
+  if (!f) return
+  const k = FIRE_KINDS[f.k]
+  tip.value = { x: cx, y: cy, title: `${k.label} · ${roomName(f.room)}`, sub: f.note || k.hint, rows: [] }
+}
+
+type FfPoint = PlanFirefighting['points'][number]
+const ffR = (px: number) => Math.min(Math.max(14, 12 * px), 19 * px)
+function ffCentre(f: FfPoint, px: number) {
+  if (!f.side) return { x: f.x, y: f.y }
+  const [nx, ny] = INTO[f.side]
+  return { x: f.x + nx * ffR(px), y: f.y + ny * ffR(px) }
+}
+let ffHot: FfPoint | null = null
+
+function drawFf(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeof palette>) {
+  const ff = props.plan.firefighting!
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  const poly = (pts: number[][]) => {
+    ctx.beginPath()
+    pts.forEach(([x = 0, y = 0], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+    ctx.stroke()
+  }
+  // mains: solid red, thicker for the bigger pipe sizes; branches to each sprinkler thinner
+  const branches = ff.points.filter(f => f.from).map(f => [f.from!, [f.x, f.y]])
+  const width = (d: number) => Math.max((d / 10) * 1.5 * px, d / 12)
+  ctx.strokeStyle = p.bg
+  for (const pp of ff.pipes) {
+    ctx.lineWidth = width(pp.d) + 3 * px
+    poly(pp.pts)
+  }
+  ctx.lineWidth = width(15) + 3 * px
+  for (const b of branches) poly(b)
+  ctx.strokeStyle = FF_PIPE_COLOR
+  for (const pp of ff.pipes) {
+    ctx.lineWidth = width(pp.d)
+    poly(pp.pts)
+  }
+  ctx.lineWidth = width(15)
+  for (const b of branches) poly(b)
+  // pipe size tags, once per run, at the middle of its longest segment
+  const fs = Math.min(Math.max(9 * px, 7), 12 * px)
+  ctx.font = `700 ${fs}px ${FONT}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  for (const pp of ff.pipes) {
+    let best = { len: 0, x: 0, y: 0 }
+    for (let i = 1; i < pp.pts.length; i++) {
+      const [ax = 0, ay = 0] = pp.pts[i - 1]!
+      const [bx = 0, by = 0] = pp.pts[i]!
+      const len = Math.hypot(bx - ax, by - ay)
+      if (len > best.len) best = { len, x: (ax + bx) / 2, y: (ay + by) / 2 }
+    }
+    const label = `${pp.d} mm`
+    const tw = ctx.measureText(label).width + fs * 0.9
+    ctx.beginPath()
+    ctx.roundRect(best.x - tw / 2, best.y - fs * 0.75, tw, fs * 1.5, fs * 0.4)
+    ctx.fillStyle = p.bg
+    ctx.fill()
+    ctx.lineWidth = 1.2 * px
+    ctx.strokeStyle = FF_PIPE_COLOR
+    ctx.stroke()
+    ctx.fillStyle = FF_PIPE_COLOR
+    ctx.fillText(label, best.x, best.y + fs * 0.05)
+  }
+  // symbols
+  const r = ffR(px)
+  for (const f of ff.points) {
+    const k = FF_KINDS[f.k]
+    const { x, y } = ffCentre(f, px)
+    if (f === ffHot) {
+      ctx.beginPath()
+      ctx.arc(x, y, r * 1.55, 0, Math.PI * 2)
+      ctx.fillStyle = k.color + '40'
+      ctx.fill()
+    }
+    ctx.beginPath()
+    ctx.roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.35)
+    ctx.fillStyle = k.color
+    ctx.fill()
+    ctx.lineWidth = 2 * px
+    ctx.strokeStyle = f.k === 'ext-co2' ? FF_PIPE_COLOR : p.bg
+    ctx.stroke()
+    glyph(ctx, FF_ICON[f.k], x, y, r * 1.3, '#fff')
+  }
+  ctx.restore()
+}
+
+function ffAt(cx: number, cy: number) {
+  if (!props.showFf || !props.plan.firefighting) return null
+  const x = (cx - tx) / s
+  const y = (cy - ty) / s
+  const px = 1 / s
+  let best: { f: FfPoint, d: number } | null = null
+  for (const f of props.plan.firefighting.points) {
+    const c = ffCentre(f, px)
+    const d = Math.hypot(c.x - x, c.y - y)
+    if (d < Math.max(ffR(px) * 1.3, 10 * px) && (!best || d < best.d)) best = { f, d }
+  }
+  return best?.f ?? null
+}
+
+function ffTip(f: FfPoint | null, cx: number, cy: number) {
+  if (f !== ffHot) {
+    ffHot = f
+    draw()
+  }
+  if (!f) return
+  const k = FF_KINDS[f.k]
+  tip.value = { x: cx, y: cy, title: `${k.label} · ${roomName(f.room)}`, sub: f.note || k.hint, rows: [] }
+}
+
+type AcPoint = PlanAc['points'][number]
+const acR = (px: number) => Math.min(Math.max(14, 12 * px), 19 * px)
+// AC and geyser switches use the light-switch plate, coloured like their AC / geyser
+const isAcSwitch = (a: AcPoint) => a.k === 'acsw' || a.k === 'gsw'
+const acSize = (px: number, a: AcPoint) => (isAcSwitch(a) ? elecR(px, 'switch') * 0.55 : acR(px))
+function acCentre(a: AcPoint, px: number) {
+  if (!a.side) return { x: a.x, y: a.y }
+  const [nx, ny] = INTO[a.side]
+  return { x: a.x + nx * acSize(px, a), y: a.y + ny * acSize(px, a) }
+}
+let acHot: AcPoint | null = null
+// a geyser and its switch, or an AC and its switch, share a point number
+const AC_PAIR: Partial<Record<AcPoint['k'], AcPoint['k']>> = { geyser: 'gsw', gsw: 'geyser', ac: 'acsw', acsw: 'ac' }
+const acPartner = (a: AcPoint) => props.plan.ac?.points.find(o => o.pt === a.pt && o.k === AC_PAIR[a.k]) ?? null
+
+function drawAc(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeof palette>) {
+  const ac = props.plan.ac!
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  const poly = (pts: number[][]) => {
+    ctx.beginPath()
+    pts.forEach(([x = 0, y = 0], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+    ctx.stroke()
+  }
+  // conduits from the DB: dashed, like the drawing
+  ctx.strokeStyle = AC_CONDUIT_COLOR + '30'
+  ctx.lineWidth = Math.max(6 * px, 5)
+  for (const c of ac.conduits) poly(c)
+  ctx.strokeStyle = AC_CONDUIT_COLOR
+  ctx.lineWidth = 1.8 * px
+  ctx.setLineDash([7 * px, 4 * px])
+  for (const c of ac.conduits) poly(c)
+  ctx.setLineDash([])
+
+  const r = acR(px)
+  const partner = acHot ? acPartner(acHot) : null
+  if (acHot && partner) {
+    const a = acCentre(acHot, px)
+    const b = acCentre(partner, px)
+    ctx.strokeStyle = AC_KINDS[acHot.k].color
+    ctx.lineWidth = 2 * px
+    ctx.setLineDash([5 * px, 4 * px])
+    ctx.beginPath()
+    ctx.moveTo(a.x, a.y)
+    ctx.lineTo(b.x, b.y)
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
+  const fs = Math.min(Math.max(11 * px, 9), 14 * px)
+  for (const a of ac.points) {
+    const k = AC_KINDS[a.k]
+    const sw = isAcSwitch(a)
+    // switches keep the light-switch shape but take their appliance's colour
+    const col = k.color
+    const { x, y } = acCentre(a, px)
+    const rr = acSize(px, a)
+    if (a === acHot || a === partner) {
+      ctx.beginPath()
+      ctx.arc(x, y, Math.max(rr, r) * 1.55, 0, Math.PI * 2)
+      ctx.fillStyle = col + '40'
+      ctx.fill()
+    }
+    if (sw) drawOnWall(ctx, { k: 'switch', x: a.x, y: a.y, side: a.side, room: a.room } as PlanElecPoint, elecR(px, 'switch'), col, px, p)
+    else {
+      ctx.beginPath()
+      ctx.roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.35)
+      ctx.fillStyle = col
+      ctx.fill()
+      ctx.lineWidth = 2 * px
+      ctx.strokeStyle = p.bg
+      ctx.stroke()
+      glyph(ctx, AC_ICON[a.k], x, y, r * 1.3, '#fff')
+    }
+    // point number on the room side of the symbol (below it when free-standing), so it never runs into a neighbour
+    const [nx, ny] = a.side ? INTO[a.side] : [0, 1]
+    ctx.font = `800 ${fs}px ${FONT}`
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = nx > 0 ? 'left' : nx < 0 ? 'right' : 'center'
+    const gap = rr + 3 * px + (ny ? fs * 0.6 : 0)
+    const lx = x + nx * gap
+    const ly = y + ny * gap
+    ctx.lineWidth = 3 * px
+    ctx.strokeStyle = p.bg
+    ctx.strokeText(a.pt, lx, ly)
+    ctx.fillStyle = col
+    ctx.fillText(a.pt, lx, ly)
+  }
+  ctx.restore()
+}
+
+function acAt(cx: number, cy: number) {
+  if (!props.showAc || !props.plan.ac) return null
+  const x = (cx - tx) / s
+  const y = (cy - ty) / s
+  const px = 1 / s
+  let best: { a: AcPoint, d: number } | null = null
+  for (const a of props.plan.ac.points) {
+    const c = acCentre(a, px)
+    const d = Math.hypot(c.x - x, c.y - y)
+    if (d < Math.max(acSize(px, a) * 1.3, 10 * px) && (!best || d < best.d)) best = { a, d }
+  }
+  return best?.a ?? null
+}
+
+function acTip(a: AcPoint | null, cx: number, cy: number) {
+  if (a !== acHot) {
+    acHot = a
+    draw()
+  }
+  if (!a) return
+  const k = AC_KINDS[a.k]
+  const partner = acPartner(a)
+  const where = (o: AcPoint) => `${roomName(o.room)}${o.side ? ', ' + WALL_NAME[o.side] + ' wall' : ''}`
+  const rows = partner
+    ? [{ label: `${AC_KINDS[partner.k].label}: ${where(partner)}`, color: AC_KINDS[partner.k].color }]
+    : []
+  tip.value = { x: cx, y: cy, title: `${k.label} ${a.pt} · ${roomName(a.room)}`, sub: a.note || k.hint, rows }
+}
+
+// hover / tap: electrical symbols first, then fire & gas, sprinklers, ACs
+function pointTip(cx: number, cy: number) {
+  const e = elecAt(cx, cy)
+  elecTip(e, cx, cy)
+  const f = e ? null : fireAt(cx, cy)
+  fireTip(f, cx, cy)
+  const g = e || f ? null : ffAt(cx, cy)
+  ffTip(g, cx, cy)
+  acTip(e || f || g ? null : acAt(cx, cy), cx, cy)
 }
 
 function drawComm(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeof palette>) {
@@ -1166,7 +1489,7 @@ function onDown(e: PointerEvent) {
 function onMove(e: PointerEvent) {
   const pt = local(e)
   if (!pointers.has(e.pointerId)) {
-    if (e.pointerType === 'mouse') elecTip(elecAt(pt.x, pt.y), pt.x, pt.y)
+    if (e.pointerType === 'mouse') pointTip(pt.x, pt.y)
     const h = roomAt(pt.x, pt.y)
     if (h !== hover.value) {
       hover.value = h
@@ -1186,6 +1509,9 @@ function onMove(e: PointerEvent) {
   if (!last) return
   moved += Math.abs(pt.x - last.x) + Math.abs(pt.y - last.y)
   elecTip(null, 0, 0)
+  fireTip(null, 0, 0)
+  ffTip(null, 0, 0)
+  acTip(null, 0, 0)
   tx += pt.x - last.x
   ty += pt.y - last.y
   last = pt
@@ -1206,7 +1532,7 @@ function onUp(e: PointerEvent) {
   if (moved < (touch ? 12 : 6)) {
     const id = roomAt(pt.x, pt.y)
     // tapping a symbol on a touch screen explains it (mouse users get this on hover)
-    if (touch) elecTip(elecAt(pt.x, pt.y), pt.x, pt.y)
+    if (touch) pointTip(pt.x, pt.y)
     // double-tap zooms in on touch screens and keeps the room selected
     if (touch && lastTap && e.timeStamp - lastTap.t < 300 && Math.hypot(pt.x - lastTap.x, pt.y - lastTap.y) < 30) {
       lastTap = null
@@ -1244,6 +1570,9 @@ function reveal(id: string, bottomInset: number) {
 
 function onLeave() {
   elecTip(null, 0, 0)
+  fireTip(null, 0, 0)
+  ffTip(null, 0, 0)
+  acTip(null, 0, 0)
   if (hover.value) {
     hover.value = null
     draw()
@@ -1254,6 +1583,9 @@ function onWheel(e: WheelEvent) {
   e.preventDefault()
   const pt = local(e)
   elecTip(null, 0, 0)
+  fireTip(null, 0, 0)
+  ffTip(null, 0, 0)
+  acTip(null, 0, 0)
   zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, pt.x, pt.y)
 }
 
@@ -1277,9 +1609,14 @@ onMounted(() => {
 })
 onBeforeUnmount(() => ro?.disconnect())
 
-watch(() => [props.selected, props.showDims, props.showLabels, props.showMep, props.showComm, props.showElec, props.showFurniture, props.units, colorMode.value], draw)
+watch(() => [props.selected, props.showDims, props.showLabels, props.showComm, props.showElec, props.showFire, props.showFf, props.showAc, props.showFurniture, props.units, colorMode.value], draw)
 watch(() => props.showContext, fit)
-watch(() => props.showElec, () => elecTip(null, 0, 0))
+watch(() => [props.showElec, props.showFire, props.showFf, props.showAc], () => {
+  elecTip(null, 0, 0)
+  fireTip(null, 0, 0)
+  ffTip(null, 0, 0)
+  acTip(null, 0, 0)
+})
 </script>
 
 <template>
