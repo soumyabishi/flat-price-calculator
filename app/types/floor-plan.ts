@@ -60,6 +60,7 @@ export type PlanData = {
   fire?: PlanFire
   firefighting?: PlanFirefighting
   ac?: PlanAc
+  water?: PlanWater
 }
 
 // Fire alarm detectors and the piped-gas (LPG) line, from the fire alarm & LPG layout.
@@ -86,4 +87,11 @@ export type PlanAc = {
   source: string
   conduits: number[][][] // 25 mm power conduits from the DB to each AC point and geyser switch
   points: { k: PlanAcKind, pt: string, x: number, y: number, room: string, side?: 'n' | 's' | 'e' | 'w', note?: string }[]
+}
+
+// Plumbing fixtures, the water meter and the plumbing shafts, from the as-built water supply & drainage layout.
+export type PlanWaterKind = 'ewc' | 'hf' | 'wb' | 'sh' | 'ft' | 'ks' | 'aqp' | 'wm' | 'dw' | 'meter' | 'shaft'
+export type PlanWater = {
+  source: string
+  points: { k: PlanWaterKind, x: number, y: number, room: string, note?: string }[]
 }

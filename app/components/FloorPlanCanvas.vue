@@ -2,7 +2,7 @@
 // Canvas renderer for the Flat 06 typical floor plan.
 // Plan units: 1 unit = 10 mm, origin top-left, x → east, y → south.
 
-import type { PlanAc, PlanData, PlanElecPoint, PlanFire, PlanFirefighting, PlanText } from '~/types/floor-plan'
+import type { PlanAc, PlanData, PlanWater, PlanElecPoint, PlanFire, PlanFirefighting, PlanText } from '~/types/floor-plan'
 
 const props = withDefaults(defineProps<{
   plan: PlanData
@@ -15,9 +15,10 @@ const props = withDefaults(defineProps<{
   showFire?: boolean
   showFf?: boolean
   showAc?: boolean
+  showWater?: boolean
   showLabels?: boolean
   units?: 'ftin' | 'mm'
-}>(), { selected: null, showDims: true, showFurniture: false, showContext: true, showComm: false, showElec: false, showFire: false, showFf: false, showAc: false, showLabels: true, units: 'ftin' })
+}>(), { selected: null, showDims: true, showFurniture: false, showContext: true, showComm: false, showElec: false, showFire: false, showFf: false, showAc: false, showWater: false, showLabels: true, units: 'ftin' })
 
 const emit = defineEmits<{ select: [id: string | null] }>()
 
@@ -343,6 +344,9 @@ function draw() {
 
   // fire alarm detectors and the gas line
   if (props.showFire && props.plan.fire) drawFire(ctx, px, p)
+
+  // plumbing fixtures and shafts
+  if (props.showWater && props.plan.water) drawWater(ctx, px, p)
 
   // split ACs, geysers and their conduits
   if (props.showAc && props.plan.ac) drawAc(ctx, px, p)
@@ -690,7 +694,59 @@ function acTip(a: AcPoint | null, cx: number, cy: number) {
   tip.value = { x: cx, y: cy, title: `${k.label} ${a.pt} · ${roomName(a.room)}`, sub: a.note || k.hint, rows }
 }
 
-// hover / tap: electrical symbols first, then fire & gas, sprinklers, ACs
+type WaterPoint = PlanWater['points'][number]
+// fixtures sit close together in the toilets, so they're a little smaller than the other layers' symbols
+const waterR = (px: number) => Math.min(Math.max(11, 10 * px), 17 * px)
+let waterHot: WaterPoint | null = null
+
+function drawWater(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeof palette>) {
+  const r = waterR(px)
+  ctx.save()
+  for (const w of props.plan.water!.points) {
+    const k = WATER_KINDS[w.k]
+    if (w === waterHot) {
+      ctx.beginPath()
+      ctx.arc(w.x, w.y, r * 1.55, 0, Math.PI * 2)
+      ctx.fillStyle = k.color + '40'
+      ctx.fill()
+    }
+    ctx.beginPath()
+    if (w.k === 'ft') ctx.arc(w.x, w.y, r, 0, Math.PI * 2)
+    else ctx.roundRect(w.x - r, w.y - r, 2 * r, 2 * r, r * 0.35)
+    ctx.fillStyle = k.color
+    ctx.fill()
+    ctx.lineWidth = 2 * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+    glyph(ctx, WATER_ICON[w.k], w.x, w.y, r * 1.3, '#fff')
+  }
+  ctx.restore()
+}
+
+function waterAt(cx: number, cy: number) {
+  if (!props.showWater || !props.plan.water) return null
+  const x = (cx - tx) / s
+  const y = (cy - ty) / s
+  const px = 1 / s
+  let best: { w: WaterPoint, d: number } | null = null
+  for (const w of props.plan.water.points) {
+    const d = Math.hypot(w.x - x, w.y - y)
+    if (d < Math.max(waterR(px) * 1.2, 9 * px) && (!best || d < best.d)) best = { w, d }
+  }
+  return best?.w ?? null
+}
+
+function waterTip(w: WaterPoint | null, cx: number, cy: number) {
+  if (w !== waterHot) {
+    waterHot = w
+    draw()
+  }
+  if (!w) return
+  const k = WATER_KINDS[w.k]
+  tip.value = { x: cx, y: cy, title: `${k.label} · ${roomName(w.room)}`, sub: w.note || k.hint, rows: [] }
+}
+
+// hover / tap: electrical symbols first, then fire & gas, sprinklers, ACs, plumbing
 function pointTip(cx: number, cy: number) {
   const e = elecAt(cx, cy)
   elecTip(e, cx, cy)
@@ -698,7 +754,9 @@ function pointTip(cx: number, cy: number) {
   fireTip(f, cx, cy)
   const g = e || f ? null : ffAt(cx, cy)
   ffTip(g, cx, cy)
-  acTip(e || f || g ? null : acAt(cx, cy), cx, cy)
+  const a = e || f || g ? null : acAt(cx, cy)
+  acTip(a, cx, cy)
+  waterTip(e || f || g || a ? null : waterAt(cx, cy), cx, cy)
 }
 
 function drawComm(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeof palette>) {
@@ -1512,6 +1570,7 @@ function onMove(e: PointerEvent) {
   fireTip(null, 0, 0)
   ffTip(null, 0, 0)
   acTip(null, 0, 0)
+  waterTip(null, 0, 0)
   tx += pt.x - last.x
   ty += pt.y - last.y
   last = pt
@@ -1573,6 +1632,7 @@ function onLeave() {
   fireTip(null, 0, 0)
   ffTip(null, 0, 0)
   acTip(null, 0, 0)
+  waterTip(null, 0, 0)
   if (hover.value) {
     hover.value = null
     draw()
@@ -1586,6 +1646,7 @@ function onWheel(e: WheelEvent) {
   fireTip(null, 0, 0)
   ffTip(null, 0, 0)
   acTip(null, 0, 0)
+  waterTip(null, 0, 0)
   zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, pt.x, pt.y)
 }
 
@@ -1609,13 +1670,14 @@ onMounted(() => {
 })
 onBeforeUnmount(() => ro?.disconnect())
 
-watch(() => [props.selected, props.showDims, props.showLabels, props.showComm, props.showElec, props.showFire, props.showFf, props.showAc, props.showFurniture, props.units, colorMode.value], draw)
+watch(() => [props.selected, props.showDims, props.showLabels, props.showComm, props.showElec, props.showFire, props.showFf, props.showAc, props.showWater, props.showFurniture, props.units, colorMode.value], draw)
 watch(() => props.showContext, fit)
-watch(() => [props.showElec, props.showFire, props.showFf, props.showAc], () => {
+watch(() => [props.showElec, props.showFire, props.showFf, props.showAc, props.showWater], () => {
   elecTip(null, 0, 0)
   fireTip(null, 0, 0)
   ffTip(null, 0, 0)
   acTip(null, 0, 0)
+  waterTip(null, 0, 0)
 })
 </script>
 
