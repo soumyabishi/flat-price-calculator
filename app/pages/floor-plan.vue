@@ -44,16 +44,17 @@ const roomMep = computed(() => {
   return SHEETS.map(sh => ({ ...sh, labels: pts.filter(m => m.s === sh.key).map(m => m.l) })).filter(g => g.labels.length)
 })
 
+// sizes and area come from the architect's figured dimensions, not the drawn geometry
 const mm = computed(() => {
   if (!room.value) return ''
-  const [, , w = 0, h = 0] = room.value.rect
-  return `${Math.round(w * 10).toLocaleString('en-IN')} × ${Math.round(h * 10).toLocaleString('en-IN')} mm`
+  const [w, h] = room.value.clear
+  return `${w.toLocaleString('en-IN')} × ${h.toLocaleString('en-IN')} mm`
 })
 
 const area = computed(() => {
   if (!room.value) return ''
-  const [, , w = 0, h = 0] = room.value.rect
-  return `${Math.round((w * h) / 10000 * 10.7639)} sq ft`
+  const [w, h] = room.value.clear
+  return `${Math.round((w * h) / 1e6 * 10.7639)} sq ft`
 })
 </script>
 
