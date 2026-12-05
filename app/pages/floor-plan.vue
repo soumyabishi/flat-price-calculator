@@ -15,10 +15,22 @@ const selected = ref<string | null>(null)
 const showDims = ref(true)
 const showMep = ref(false)
 const showFurniture = ref(false)
+const showContext = ref(true)
 const units = ref<'ftin' | 'mm'>('ftin')
-const view = ref<{ zoomIn: () => void, zoomOut: () => void, fit: () => void } | null>(null)
+const view = ref<{ zoomIn: () => void, zoomOut: () => void, fit: () => void, reveal: (id: string, bottomInset: number) => void } | null>(null)
+const layersOpen = ref(false)
+const sheet = ref<HTMLElement | null>(null)
 
 const room = computed(() => plan.rooms.find(r => r.id === selected.value) ?? null)
+
+// on phones the room card sits over the bottom of the plan: move the plan so the tapped room stays in view
+watch(selected, async (id) => {
+  if (!id) return
+  await nextTick()
+  if (!sheet.value || window.matchMedia('(min-width: 640px)').matches) return
+  const main = sheet.value.parentElement!.getBoundingClientRect()
+  view.value?.reveal(id, main.bottom - sheet.value.getBoundingClientRect().top)
+})
 
 const SHEETS = [
   { key: 'e', label: 'Electrical', color: '#d97706' },
@@ -47,20 +59,40 @@ const area = computed(() => {
 
 <template>
   <div class="h-dvh flex flex-col overflow-hidden bg-default text-default">
-    <header class="shrink-0 border-b border-default px-3 sm:px-4 py-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-      <div class="flex items-center gap-2 min-w-0">
+    <header class="shrink-0 border-b border-default px-2 sm:px-4 py-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div class="flex items-center gap-1 sm:gap-2 min-w-0 flex-1 sm:flex-none">
         <UButton to="/interiors" variant="ghost" color="neutral" size="sm" icon="i-ph-arrow-left" aria-label="Back to interiors" />
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold text-highlighted leading-tight truncate">
             Flat 06 — Typical Floor Plan
           </h1>
           <p class="text-xs text-muted truncate">
-            Block F, Rajapushpa Imperia · 1,720 sft · click a room
+            Block F<span class="hidden sm:inline">, Rajapushpa Imperia</span> · 1,720 sft · <span class="sm:hidden">tap</span><span class="hidden sm:inline">click</span> a room
           </p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+      <!-- phones: the layer switches fold behind this button -->
+      <div class="flex items-center gap-1 sm:hidden">
+        <UButton
+          icon="i-ph-stack"
+          :color="layersOpen ? 'primary' : 'neutral'"
+          :variant="layersOpen ? 'soft' : 'outline'"
+          size="sm"
+          aria-label="Layers"
+          :aria-expanded="layersOpen"
+          aria-controls="plan-layers"
+          @click="layersOpen = !layersOpen"
+        />
+        <UButton icon="i-ph-arrows-in" color="neutral" variant="outline" size="sm" aria-label="Fit plan" @click="view?.fit()" />
+        <ColorModeButton />
+      </div>
+
+      <div
+        id="plan-layers"
+        class="w-full sm:w-auto flex-col items-start gap-3 pb-1 sm:pb-0 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2"
+        :class="layersOpen ? 'flex' : 'hidden'"
+      >
         <div class="flex items-center gap-3">
           <USwitch v-model="showDims" label="Dimensions" />
           <div class="inline-flex rounded-md border border-default p-0.5" role="group" aria-label="Dimension units">
@@ -74,9 +106,10 @@ const area = computed(() => {
         </div>
         <USwitch v-model="showMep" label="Electrical & fire points" />
         <USwitch v-model="showFurniture" label="Architect's furniture" />
+        <USwitch v-model="showContext" label="Corridor & neighbours" />
       </div>
 
-      <div class="ms-auto flex items-center gap-1">
+      <div class="ms-auto hidden sm:flex items-center gap-1">
         <UButton icon="i-ph-minus" color="neutral" variant="outline" size="sm" aria-label="Zoom out" @click="view?.zoomOut()" />
         <UButton icon="i-ph-plus" color="neutral" variant="outline" size="sm" aria-label="Zoom in" @click="view?.zoomIn()" />
         <UButton icon="i-ph-arrows-in" color="neutral" variant="outline" size="sm" aria-label="Fit plan" @click="view?.fit()" />
@@ -93,6 +126,7 @@ const area = computed(() => {
           :show-dims="showDims"
           :show-mep="showMep"
           :show-furniture="showFurniture"
+          :show-context="showContext"
           :units="units"
           @select="selected = $event"
         />
@@ -100,8 +134,9 @@ const area = computed(() => {
 
       <aside
         v-if="room || showMep"
+        ref="sheet"
         class="absolute z-10 flex flex-col gap-3 overflow-y-auto pointer-events-none
-               inset-x-2 bottom-2 max-h-[45%]
+               inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[45%]
                sm:inset-x-auto sm:right-3 sm:top-3 sm:bottom-auto sm:w-80 sm:max-h-[calc(100%-1.5rem)]"
       >
         <UCard v-if="room" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">

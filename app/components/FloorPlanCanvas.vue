@@ -10,8 +10,9 @@ const props = withDefaults(defineProps<{
   showDims?: boolean
   showMep?: boolean
   showFurniture?: boolean
+  showContext?: boolean
   units?: 'ftin' | 'mm'
-}>(), { selected: null, showDims: true, showMep: false, showFurniture: false, units: 'ftin' })
+}>(), { selected: null, showDims: true, showMep: false, showFurniture: false, showContext: true, units: 'ftin' })
 
 const emit = defineEmits<{ select: [id: string | null] }>()
 
@@ -27,7 +28,7 @@ let ty = 0
 let fitScale = 1
 let cssW = 0
 let cssH = 0
-let paths: { openings: Path2D, dims: Path2D, furn: Path2D, furnFill: Path2D } | null = null
+let paths: { openings: Path2D, dims: Path2D, furn: Path2D, furnFill: Path2D, ctxWalls: Path2D, ctxLines: Path2D, ctxFills: Path2D } | null = null
 
 // mm → feet-and-inches, rounded to the nearest ½"
 function ftIn(mmText: string) {
@@ -43,8 +44,8 @@ const MEP_COLOR = { e: '#d97706', p: '#2563eb', f: '#dc2626' } as const
 function palette() {
   const dark = colorMode.value === 'dark'
   return dark
-    ? { bg: '#171717', wall: '#737373', wallEdge: '#a3a3a3', line: '#d4d4d4', thin: '#737373', dim: '#a3a3a3', dimText: '#d4d4d4', label: '#fafafa', sub: '#d4d4d4', furn: '#525252', hover: 'rgba(250,250,250,.07)', sel: 'rgba(74,222,128,.16)', selEdge: '#4ade80' }
-    : { bg: '#ffffff', wall: '#b5b5b5', wallEdge: '#6b6b6b', line: '#262626', thin: '#a3a3a3', dim: '#737373', dimText: '#404040', label: '#171717', sub: '#404040', furn: '#c4c4c4', hover: 'rgba(23,23,23,.05)', sel: 'rgba(22,163,74,.14)', selEdge: '#16a34a' }
+    ? { bg: '#171717', wall: '#737373', wallEdge: '#a3a3a3', line: '#d4d4d4', thin: '#737373', dim: '#a3a3a3', dimText: '#d4d4d4', label: '#fafafa', sub: '#d4d4d4', furn: '#525252', ctxWall: '#404040', ctxLine: '#525252', ctxText: '#8a8a8a', hover: 'rgba(250,250,250,.07)', sel: 'rgba(74,222,128,.16)', selEdge: '#4ade80' }
+    : { bg: '#ffffff', wall: '#b5b5b5', wallEdge: '#6b6b6b', line: '#262626', thin: '#a3a3a3', dim: '#737373', dimText: '#404040', label: '#171717', sub: '#404040', furn: '#c4c4c4', ctxWall: '#dcdcdc', ctxLine: '#b0b0b0', ctxText: '#8a8a8a', hover: 'rgba(23,23,23,.05)', sel: 'rgba(22,163,74,.14)', selEdge: '#16a34a' }
 }
 
 function buildPaths() {
@@ -53,16 +54,24 @@ function buildPaths() {
     dims: new Path2D(props.plan.dims),
     furn: new Path2D(props.plan.furniture),
     furnFill: new Path2D(props.plan.furnitureFill),
+    ctxWalls: new Path2D(props.plan.context?.walls ?? ''),
+    ctxLines: new Path2D(props.plan.context?.lines ?? ''),
+    ctxFills: new Path2D(props.plan.context?.fills ?? ''),
   }
 }
 
 function fit() {
   if (!cssW || !cssH) return
-  const { width: W, height: H } = props.plan
-  fitScale = Math.min((cssW - PAD * 2) / W, (cssH - PAD * 2) / H)
+  // the flat alone, or the flat plus what's drawn around it
+  const [bx0, by0, bx1, by1] = props.showContext && props.plan.context ? props.plan.context.bounds : [0, 0, 0, 0]
+  const x0 = Math.min(0, bx0), y0 = Math.min(0, by0)
+  const W = Math.max(props.plan.width, bx1) - x0
+  const H = Math.max(props.plan.height, by1) - y0
+  const pad = cssW < 640 ? 8 : PAD // phones: every pixel of width goes to the plan
+  fitScale = Math.min((cssW - pad * 2) / W, (cssH - pad * 2) / H)
   s = fitScale
-  tx = (cssW - W * s) / 2
-  ty = (cssH - H * s) / 2
+  tx = (cssW - W * s) / 2 - x0 * s
+  ty = (cssH - H * s) / 2 - y0 * s
   draw()
 }
 
@@ -232,6 +241,18 @@ function draw() {
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
 
+  // surroundings: corridor, lift/stair core, lobbies, neighbouring flats — muted, under the flat
+  if (props.showContext && props.plan.context) {
+    ctx.fillStyle = p.ctxWall
+    ctx.fill(paths.ctxWalls)
+    ctx.strokeStyle = p.ctxLine
+    ctx.lineWidth = Math.max(0.8 * px, 0.5)
+    ctx.stroke(paths.ctxLines)
+    ctx.fillStyle = p.ctxLine
+    ctx.fill(paths.ctxFills)
+    for (const t of props.plan.context.texts) text(ctx, t, p.ctxText, 600, 0.82)
+  }
+
   // room highlight
   for (const r of props.plan.rooms) {
     const on = r.id === props.selected
@@ -275,9 +296,9 @@ function draw() {
     ctx.lineWidth = 0.8 * px
     ctx.stroke(paths.dims)
     ctx.beginPath()
-    for (const [x, y, w, h] of props.plan.ticks as [number, number, number, number][]) {
-      ctx.moveTo(x, y + h)
-      ctx.lineTo(x + w, y)
+    for (const [x1, y1, x2, y2] of props.plan.ticks as [number, number, number, number][]) {
+      ctx.moveTo(x1, y1)
+      ctx.lineTo(x2, y2)
     }
     ctx.lineWidth = 1.4 * px
     ctx.stroke()
@@ -380,6 +401,8 @@ function onMove(e: PointerEvent) {
   draw()
 }
 
+let lastTap: { t: number, x: number, y: number } | null = null
+
 function onUp(e: PointerEvent) {
   const pt = local(e)
   pointers.delete(e.pointerId)
@@ -388,11 +411,42 @@ function onUp(e: PointerEvent) {
     last = [...pointers.values()][0] ?? null
     return
   }
-  if (moved < 6) {
+  const touch = e.pointerType !== 'mouse'
+  if (moved < (touch ? 12 : 6)) {
     const id = roomAt(pt.x, pt.y)
-    emit('select', id === props.selected ? null : id)
+    // double-tap zooms in on touch screens and keeps the room selected
+    if (touch && lastTap && e.timeStamp - lastTap.t < 300 && Math.hypot(pt.x - lastTap.x, pt.y - lastTap.y) < 30) {
+      lastTap = null
+      zoomAt(2, pt.x, pt.y)
+      if (id) emit('select', id)
+    }
+    else {
+      lastTap = { t: e.timeStamp, x: pt.x, y: pt.y }
+      emit('select', id === props.selected ? null : id)
+    }
   }
   last = null
+}
+
+// pan (animated) so a room sits in the part of the canvas not covered by an overlay of `bottomInset` px
+function reveal(id: string, bottomInset: number) {
+  const r = props.plan.rooms.find(o => o.id === id)
+  if (!r) return
+  const [, ry = 0, , rh = 0] = r.rect
+  const visible = cssH - bottomInset
+  const top = ty + ry * s
+  const bottom = ty + (ry + rh) * s
+  if (top >= 8 && bottom <= visible - 8) return
+  const target = rh * s > visible - 16 ? 8 - ry * s : visible / 2 - (ry + rh / 2) * s
+  const from = ty
+  const t0 = performance.now()
+  const step = (now: number) => {
+    const k = Math.min((now - t0) / 220, 1)
+    ty = from + (target - from) * (1 - (1 - k) ** 3)
+    draw()
+    if (k < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
 }
 
 function onLeave() {
@@ -412,6 +466,7 @@ defineExpose({
   zoomIn: () => zoomAt(1.3, cssW / 2, cssH / 2),
   zoomOut: () => zoomAt(1 / 1.3, cssW / 2, cssH / 2),
   fit,
+  reveal,
 })
 
 let ro: ResizeObserver | null = null
@@ -428,6 +483,7 @@ onMounted(() => {
 onBeforeUnmount(() => ro?.disconnect())
 
 watch(() => [props.selected, props.showDims, props.showMep, props.showFurniture, props.units, colorMode.value], draw)
+watch(() => props.showContext, fit)
 </script>
 
 <template>
@@ -437,7 +493,7 @@ watch(() => [props.selected, props.showDims, props.showMep, props.showFurniture,
       class="block touch-none"
       :class="hover ? 'cursor-pointer' : 'cursor-grab'"
       role="img"
-      :aria-label="`Flat 06 typical floor plan, dimensions in ${units === 'mm' ? 'millimetres' : 'feet and inches'}. Click a room to select it.`"
+      :aria-label="`Flat 06 typical floor plan, dimensions in ${units === 'mm' ? 'millimetres' : 'feet and inches'}. Click or tap a room to select it.`"
       @pointerdown="onDown"
       @pointermove="onMove"
       @pointerup="onUp"
