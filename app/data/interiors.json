@@ -447,7 +447,7 @@
       {
         "id": "a",
         "name": "Option A",
-        "title": "L-shape · east + south counters · fridge and tall pantry on the north wall",
+        "title": "L-shape · east + south counters · fridge and tall pantry on the north wall · granite sink counter in the utility",
         "roomName": "KITCHEN",
         "labelAt": [
           970,
@@ -607,9 +607,64 @@
               60
             ],
             "note": "Utility, east wall, on its point. Wall cabinets above"
+          },
+          {
+            "id": "ucounter",
+            "k": "counter",
+            "label": "Utility rinse counter",
+            "tag": "Granite",
+            "size": "2'6\" × 2'0\"",
+            "rect": [
+              995,
+              944.5,
+              75,
+              60
+            ],
+            "labelRect": [
+              995,
+              1014,
+              75,
+              24
+            ],
+            "note": "Compact black granite rinse station by the door, under the west end of window KW2. It stops 2'2\" short of the dishwasher so its door can drop flat open. The gas valve, PRS and meter (5'5\" high) sit above this counter, exposed"
+          },
+          {
+            "id": "usink",
+            "k": "sink",
+            "label": "Rinse sink",
+            "size": "600 × 450",
+            "rect": [
+              998,
+              955,
+              60,
+              45
+            ],
+            "note": "Rinse and scrape here, then load the dishwasher two steps away. Taps into the line behind the kitchen sink's wall"
           }
         ],
         "dims": [
+          {
+            "from": [
+              995,
+              1012
+            ],
+            "to": [
+              1070,
+              1012
+            ],
+            "text": "2'6\" granite counter"
+          },
+          {
+            "from": [
+              1070,
+              982
+            ],
+            "to": [
+              1136.5,
+              982
+            ],
+            "text": "2'2\" so the DW door drops flat"
+          },
           {
             "from": [
               1050,
@@ -763,6 +818,15 @@
             "y": 951,
             "label": "Gas meter + regulator",
             "note": "Utility, 5'5\" high. Keep the wall under window KW2 clear: the gas line runs along it"
+          },
+          {
+            "id": "UKS",
+            "k": "new",
+            "sym": "water:ks",
+            "x": 1052,
+            "y": 950.5,
+            "label": "Rinse sink tap + waste",
+            "note": "New: tap and waste at the sink's east end, backing onto the kitchen sink's supply line (KS) through the dividing wall. No existing point on this side — confirm on site"
           }
         ],
         "notes": [
@@ -772,7 +836,8 @@
               "Counters on the east wall (8'9\") and south wall (4'7\"), 2'0\" deep. Hob on the east wall where the gas and chimney points are; sink on the south wall by window KW2, on the existing plumbing.",
               "Double-door fridge (3'0\" × 2'6\") on the north wall, on its existing power point, with a 1'10\" tall pantry beside it up to the east counter.",
               "Work triangle fridge–sink–hob about 17 ft in total: compact and efficient. 4'3½\" between the fridge and the sink counter; the west half of the kitchen stays open towards the dining.",
-              "Utility: dishwasher and washing machine on the east wall on their points, wall cabinets above them. The wall under window KW2 stays clear because the gas line runs along it."
+              "Utility: dishwasher and washing machine on the east wall on their points, wall cabinets above them. The gas line runs along the dividing wall under window KW2 — the valve, PRS and meter (5'5\" high) sit above the rinse counter, exposed.",
+              "Utility sink: a compact black granite rinse counter (2'6\" × 2'0\") by the door, with a 600 × 450 sink: rinse and scrape dishes here, then load the dishwasher two steps away. It stops 2'2\" short of the dishwasher so its door drops flat open; 2'6½\" left in front of the counter."
             ]
           },
           {
