@@ -585,28 +585,28 @@
             "k": "appliance",
             "label": "Dishwasher",
             "tag": "DW",
-            "size": "600 × 600",
+            "size": "600 × 600 mm · 1'11½\" × 1'11½\" · 845 mm (2'9¼\") high",
             "rect": [
               1136.5,
               952,
               60,
               60
             ],
-            "note": "Utility, east wall, on its point. Wall cabinets above"
+            "note": "Utility, east wall, on its point. Bosch 14-place freestanding (SMS6IKW01I, 600 × 600, 845 mm high) — freestanding, so it just slides in; wall cabinets above start about 90 cm up"
           },
           {
             "id": "wm",
             "k": "appliance",
             "label": "Washing machine",
             "tag": "WM",
-            "size": "600 × 600",
+            "size": "540 × 560 mm · 1'9¼\" × 1'10\" · 870 mm (2'10¼\") high",
             "rect": [
-              1136.5,
-              1016,
-              60,
-              60
+              1140.5,
+              1019.5,
+              56,
+              54
             ],
-            "note": "Utility, east wall, on its point. Wall cabinets above"
+            "note": "Utility, east wall, on its point. LG 6.5 kg top-load smart inverter (T65SKSF4Z, 540 W × 560 D × 870 H mm) — freestanding, just slides in. Top-loader: the lid swings up, so no wall cabinet directly over it — keep about 900 mm above the machine clear"
           },
           {
             "id": "ucounter",
@@ -836,7 +836,7 @@
               "Counters on the east wall (8'9\") and south wall (4'7\"), 2'0\" deep. Hob on the east wall where the gas and chimney points are; sink on the south wall by window KW2, on the existing plumbing.",
               "Double-door fridge (3'0\" × 2'6\") on the north wall, on its existing power point, with a 1'10\" tall pantry beside it up to the east counter.",
               "Work triangle fridge–sink–hob about 17 ft in total: compact and efficient. 4'3½\" between the fridge and the sink counter; the west half of the kitchen stays open towards the dining.",
-              "Utility: dishwasher and washing machine on the east wall on their points, wall cabinets above them. The gas line runs along the dividing wall under window KW2 — the valve, PRS and meter (5'5\" high) sit above the rinse counter, exposed.",
+              "Utility: dishwasher on the east wall on its point with wall cabinets above it; washing machine (LG 6.5 kg top-load, 540 × 560) beside it — no cabinet over the machine, the lid opens up. The gas line runs along the dividing wall under window KW2 — the valve, PRS and meter (5'5\" high) sit above the rinse counter, exposed.",
               "Utility sink: a compact black granite rinse counter (2'6\" × 2'0\") by the door, with a 600 × 450 sink: rinse and scrape dishes here, then load the dishwasher two steps away. It stops 2'2\" short of the dishwasher so its door drops flat open; 2'6½\" left in front of the counter."
             ]
           },
