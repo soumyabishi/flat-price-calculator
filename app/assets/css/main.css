@@ -50,6 +50,26 @@
   background-color: color-mix(in oklab, var(--ui-color-neutral-800) 96%, transparent);
 }
 
+/* room details swap when another room is tapped: brief slide, honouring reduced motion */
+.room-swap-enter-active,
+.room-swap-leave-active {
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.room-swap-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.room-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-swap-enter-active,
+  .room-swap-leave-active {
+    transition: none;
+  }
+}
+
 @page {
   size: A4;
   margin: 14mm 12mm;
