@@ -1146,6 +1146,20 @@
             "note": "North-west corner, plugged into the west-wall socket"
           },
           {
+            "id": "guitar",
+            "k": "unit",
+            "label": "Yamaha F280 on stand",
+            "tag": "Guitar",
+            "size": "1'6½\" wide · 40½\" long",
+            "rect": [
+              582,
+              33,
+              41,
+              38
+            ],
+            "note": "Acoustic guitar on its floor stand, leaning on the wall beside the corner lamp — next to the sofa, out of the main door's swing and clear of the robot dock"
+          },
+          {
             "id": "robotzone",
             "k": "zone",
             "label": "Robot dock clearance",
