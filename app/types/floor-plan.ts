@@ -147,3 +147,6 @@ export type InteriorOption = {
   notes: { heading: string, lines: string[] }[]
 }
 export type RoomInterior = { room: string, chosen: string, options: InteriorOption[] }
+
+// how far a phone bottom sheet is pulled up
+export type SheetSnap = 'peek' | 'half' | 'full'

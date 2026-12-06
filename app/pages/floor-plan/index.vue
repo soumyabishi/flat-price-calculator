@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import planJson from '~/data/flat06-plan.json'
-import type { PlanAcKind, PlanCommKind, PlanData, PlanElecKind, PlanFfKind, PlanFireKind, PlanWaterKind } from '~/types/floor-plan'
+import type { PlanAcKind, PlanCommKind, PlanData, PlanElecKind, PlanFfKind, PlanFireKind, PlanWaterKind, SheetSnap } from '~/types/floor-plan'
 
 useHead({
   title: 'FlatBuy — Flat 06 Floor Plan',
@@ -29,7 +29,9 @@ const showContext = ref(true)
 const units = ref<'ftin' | 'mm'>('ftin')
 const view = ref<{ zoomIn: () => void, zoomOut: () => void, fit: () => void, reveal: (id: string, bottomInset: number) => void } | null>(null)
 const layersOpen = ref(false)
-const sheet = ref<HTMLElement | null>(null)
+const sheet = ref<{ setSnap: (k: SheetSnap) => void, phone: boolean, heightOf: (k: SheetSnap) => number } | null>(null)
+const snap = ref<SheetSnap>('peek')
+const sheetOpen = computed(() => !!room.value || servicesOn.value > 0)
 
 // the layers panel starts open on wide screens, folded away on phones
 onMounted(() => {
@@ -56,14 +58,23 @@ const servicesOn = computed(() => services.filter(s => s.on.value).length)
 
 const room = computed(() => plan.rooms.find(r => r.id === selected.value) ?? null)
 
-// on phones the room card sits over the bottom of the plan: move the plan so the tapped room stays in view
+// on phones the room card is a bottom sheet: tapping a room opens it half-way and moves the plan so the room stays in view
 watch(selected, async (id) => {
-  if (!id) return
+  if (!sheet.value?.phone) return
+  if (!id) {
+    snap.value = 'peek'
+    return
+  }
   await nextTick()
-  if (!sheet.value || window.matchMedia('(min-width: 640px)').matches) return
-  const main = sheet.value.parentElement!.getBoundingClientRect()
-  view.value?.reveal(id, main.bottom - sheet.value.getBoundingClientRect().top)
+  sheet.value.setSnap('half')
 })
+function onSettle(k: SheetSnap, h: number) {
+  if (k === 'half' && selected.value) view.value?.reveal(selected.value, h)
+}
+const sheetTitle = computed(() => room.value?.name ?? 'Services')
+const sheetSub = computed(() => room.value
+  ? `${room.value.size} · ≈ ${area.value}`
+  : `${servicesOn.value} layer${servicesOn.value === 1 ? '' : 's'} on · what each symbol means`)
 
 // phone / TV / internet / intercom outlets in the selected room, grouped by the plate they share and the wall they're on
 const roomComm = computed(() => {
@@ -320,22 +331,26 @@ const area = computed(() => {
         </ul>
       </section>
 
-      <aside
-        v-if="room || showComm || showElec || showFire || showFf || showAc || showWater"
+      <PlanSheet
         ref="sheet"
-        class="absolute z-10 flex flex-col divide-y divide-default overflow-y-auto overscroll-contain
-               rounded-lg shadow-lg ring ring-default plan-panel backdrop-blur
-               inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[45%]
-               sm:inset-x-auto sm:right-3 sm:top-3 sm:bottom-auto sm:w-80 sm:max-h-[calc(100%-1.5rem)]"
+        v-model:snap="snap"
+        :title="sheetTitle"
+        :subtitle="sheetSub"
+        :open="sheetOpen"
+        panel-class="sm:right-3 sm:top-3 sm:bottom-auto sm:w-80 sm:max-h-[calc(100%-1.5rem)]"
+        @settle="onSettle"
       >
+        <template #actions>
+          <UButton v-if="room" icon="i-ph-x" color="neutral" variant="ghost" size="xs" aria-label="Clear selection" @click="selected = null" />
+        </template>
         <section v-if="room" class="p-3">
-          <div class="flex items-start justify-between gap-2">
+          <div class="hidden sm:flex items-start justify-between gap-2">
             <h2 class="text-lg font-bold text-highlighted leading-tight">
               {{ room.name }}
             </h2>
             <UButton icon="i-ph-x" color="neutral" variant="ghost" size="xs" aria-label="Clear selection" @click="selected = null" />
           </div>
-          <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dl class="sm:mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt class="text-muted">Size</dt>
             <dd class="tabular-num">{{ room.size }}</dd>
             <dt class="text-muted">Clear</dt>
@@ -569,7 +584,7 @@ const area = computed(() => {
             From the as-built communication drawing. Routes are simplified; outlet positions are as drawn.
           </p>
         </section>
-      </aside>
+      </PlanSheet>
     </main>
   </div>
 </template>
