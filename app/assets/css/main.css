@@ -32,6 +32,24 @@
   --ui-text-inverted: var(--ui-color-neutral-900);
 }
 
+/* floating panels over the floor plan: one step lighter (dark) / greyer (light) than the plan, so they read as a layer above it.
+   The tokens are re-pointed inside so hovers, dividers, switches and badge rings keep their contrast on the new surface. */
+.plan-panel {
+  --ui-bg: var(--ui-color-neutral-100);
+  --ui-bg-elevated: var(--ui-color-neutral-200);
+  --ui-bg-accented: var(--ui-color-neutral-300);
+  --ui-border: var(--ui-color-neutral-200);
+  background-color: color-mix(in oklab, var(--ui-color-neutral-100) 96%, transparent);
+}
+
+.dark .plan-panel {
+  --ui-bg: var(--ui-color-neutral-800);
+  --ui-bg-elevated: var(--ui-color-neutral-700);
+  --ui-bg-accented: var(--ui-color-neutral-600);
+  --ui-border: var(--ui-color-neutral-700);
+  background-color: color-mix(in oklab, var(--ui-color-neutral-800) 96%, transparent);
+}
+
 @page {
   size: A4;
   margin: 14mm 12mm;

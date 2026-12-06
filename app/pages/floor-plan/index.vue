@@ -242,7 +242,7 @@ const area = computed(() => {
           :color="layersOpen ? 'primary' : 'neutral'"
           :variant="layersOpen ? 'soft' : 'outline'"
           size="md"
-          class="rounded-xl shadow-lg ring ring-default bg-default/95 backdrop-blur"
+          class="rounded-xl shadow-lg ring ring-default plan-panel backdrop-blur"
           :aria-expanded="layersOpen"
           aria-controls="plan-layers"
           aria-label="Layers"
@@ -250,7 +250,7 @@ const area = computed(() => {
         >
           <UBadge v-if="servicesOn" :label="String(servicesOn)" size="sm" class="tabular-num rounded-full" :aria-label="`${servicesOn} services on`" />
         </UButton>
-        <div class="flex sm:flex-col items-center rounded-xl shadow-lg ring ring-default bg-default/95 backdrop-blur overflow-hidden">
+        <div class="flex sm:flex-col items-center rounded-xl shadow-lg ring ring-default plan-panel backdrop-blur overflow-hidden">
           <UButton icon="i-ph-plus" color="neutral" variant="ghost" size="md" class="rounded-none" aria-label="Zoom in" @click="view?.zoomIn()" />
           <div class="h-px w-8 sm:w-auto sm:h-px bg-inverted/20 dark:bg-white/10" />
           <UButton icon="i-ph-minus" color="neutral" variant="ghost" size="md" class="rounded-none" aria-label="Zoom out" @click="view?.zoomOut()" />
@@ -267,7 +267,7 @@ const area = computed(() => {
         id="plan-layers"
         aria-label="Layers"
         class="absolute z-20 inset-x-2 top-2 sm:inset-x-auto sm:left-3 sm:top-3 sm:w-64 max-h-[calc(100%-1rem)] overflow-y-auto
-               rounded-lg shadow-lg ring ring-default bg-default/95 backdrop-blur p-3 select-none"
+               rounded-lg shadow-lg ring ring-default plan-panel backdrop-blur p-3 select-none"
       >
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -324,7 +324,7 @@ const area = computed(() => {
         v-if="room || showComm || showElec || showFire || showFf || showAc || showWater"
         ref="sheet"
         class="absolute z-10 flex flex-col divide-y divide-default overflow-y-auto overscroll-contain
-               rounded-lg shadow-lg ring ring-default bg-default/95 backdrop-blur
+               rounded-lg shadow-lg ring ring-default plan-panel backdrop-blur
                inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[45%]
                sm:inset-x-auto sm:right-3 sm:top-3 sm:bottom-auto sm:w-80 sm:max-h-[calc(100%-1.5rem)]"
       >
