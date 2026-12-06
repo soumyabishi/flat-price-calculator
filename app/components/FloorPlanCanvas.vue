@@ -1771,11 +1771,17 @@ function drawInteriorItems(ctx: CanvasRenderingContext2D, o: InteriorOption, px:
     }
 
     if (it.k === 'hob') {
-      // four burners
+      // burners: 3 staggered along the long axis when bays is set (middle burner forward), else 4 in the classic layout
       ctx.strokeStyle = dark ? '#a3a3a3' : '#d4d4d4'
       ctx.lineWidth = 1.2 * px
-      const br = Math.min(w, h) * 0.13
-      for (const [fx, fy] of [[0.28, 0.25], [0.72, 0.25], [0.28, 0.75], [0.72, 0.75]] as const) {
+      const n = it.bays ?? 4
+      const br = Math.min(w, h) * (n === 3 ? 0.16 : 0.13)
+      const spots = n === 3
+        ? (h > w
+          ? [[0.7, 0.5], [0.44, 0.16], [0.44, 0.84]]
+          : [[0.5, 0.7], [0.16, 0.44], [0.84, 0.44]])
+        : [[0.28, 0.25], [0.72, 0.25], [0.28, 0.75], [0.72, 0.75]]
+      for (const [fx, fy] of spots) {
         ctx.beginPath()
         ctx.arc(x + w * fx, y + h * fy, br, 0, Math.PI * 2)
         ctx.stroke()

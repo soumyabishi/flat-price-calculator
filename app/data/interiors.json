@@ -514,15 +514,23 @@
           {
             "id": "hob",
             "k": "hob",
-            "label": "Hob",
-            "size": "750 wide",
+            "label": "Prestige Iris 3-burner gas stove",
+            "tag": "Hob",
+            "bays": 3,
+            "size": "71.5 × 42.5 cm · 2'4¼\" × 1'4¾\" · 10.5 cm high",
             "rect": [
-              1141.5,
-              762.5,
-              50,
-              75
+              1145.3,
+              764.3,
+              42.5,
+              71.5
             ],
-            "note": "Fixed by the gas outlet and the chimney sleeve on the east wall; chimney above"
+            "labelRect": [
+              1145.8,
+              770,
+              11,
+              60
+            ],
+            "note": "Prestige Iris 3-burner, toughened glass top with brass tri-pin burners, 71.5 × 42.5 × 10.5 cm — centred on the gas outlet and chimney sleeve on the east wall; chimney above"
           },
           {
             "id": "sink",
