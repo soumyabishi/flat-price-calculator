@@ -185,6 +185,25 @@ const area = computed(() => {
           </p>
         </div>
       </div>
+      <!-- mobile: the controls sit in the header; wide screens use the floating toolbar instead -->
+      <div class="flex items-center sm:hidden">
+        <UButton
+          icon="i-ph-stack"
+          :color="layersOpen ? 'primary' : 'neutral'"
+          :variant="layersOpen ? 'soft' : 'outline'"
+          size="sm"
+          :aria-expanded="layersOpen"
+          aria-controls="plan-layers"
+          aria-label="Layers"
+          @click="layersOpen = !layersOpen"
+        >
+          <UBadge v-if="servicesOn" :label="String(servicesOn)" size="sm" class="tabular-num rounded-full" :aria-label="`${servicesOn} services on`" />
+        </UButton>
+        <UButton icon="i-ph-minus" color="neutral" variant="outline" size="sm" aria-label="Zoom out" @click="view?.zoomOut()" />
+        <UButton icon="i-ph-plus" color="neutral" variant="outline" size="sm" aria-label="Zoom in" @click="view?.zoomIn()" />
+        <UButton icon="i-ph-arrows-in" color="neutral" variant="outline" size="sm" aria-label="Fit plan" @click="view?.fit()" />
+        <ColorModeButton />
+      </div>
     </header>
 
     <main class="relative flex-1 min-h-0">
@@ -208,12 +227,11 @@ const area = computed(() => {
         />
       </div>
 
-      <!-- north arrow: bottom-left on wide screens, top-right on phones (the room sheet covers the bottom there) -->
-      <PlanCompass class="absolute z-[5] pointer-events-none select-none right-2 top-2 sm:right-auto sm:top-auto sm:left-3 sm:bottom-3" :size="64" />
+      <!-- north arrow: top-left on phones, bottom-left on wide screens -->
+      <PlanCompass class="absolute z-[5] pointer-events-none select-none left-2 top-2 sm:top-auto sm:left-3 sm:bottom-3" :size="64" />
 
-      <!-- floating toolbar, bottom-right like a map control cluster: layers toggle above a zoom/fit cluster -->
-      <div class="absolute z-30 right-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1.5
-                  sm:right-3 sm:bottom-3">
+      <!-- floating toolbar (wide screens only): top-right on phones is the header, so this sits bottom-right -->
+      <div class="absolute z-30 hidden sm:flex flex-col items-center gap-1.5 right-3 bottom-3">
         <UButton
           icon="i-ph-stack"
           :color="layersOpen ? 'primary' : 'neutral'"
