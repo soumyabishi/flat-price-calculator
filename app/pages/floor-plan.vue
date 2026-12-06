@@ -27,6 +27,29 @@ const view = ref<{ zoomIn: () => void, zoomOut: () => void, fit: () => void, rev
 const layersOpen = ref(false)
 const sheet = ref<HTMLElement | null>(null)
 
+// the layers panel starts open on wide screens, folded away on phones
+onMounted(() => {
+  layersOpen.value = window.matchMedia('(min-width: 640px)').matches
+})
+
+// building services, each shown with the first symbol of its legend
+const services = [
+  { id: 'elec', label: 'Lights, fans & sockets', on: showElec },
+  { id: 'comm', label: 'Phone, TV & internet', on: showComm },
+  { id: 'fire', label: 'Fire alarm & gas', on: showFire },
+  { id: 'ff', label: 'Sprinklers', on: showFf },
+  { id: 'ac', label: 'ACs & geysers', on: showAc },
+  { id: 'water', label: 'Water & drainage', on: showWater },
+] as const
+// drawing options, styled like the service rows
+const planOptions = [
+  { label: 'Dimensions', on: showDims },
+  { label: 'Room names', on: showLabels },
+  { label: 'Architect\'s furniture', on: showFurniture },
+  { label: 'Corridor & neighbours', on: showContext },
+] as const
+const servicesOn = computed(() => services.filter(s => s.on.value).length)
+
 const room = computed(() => plan.rooms.find(r => r.id === selected.value) ?? null)
 
 // on phones the room card sits over the bottom of the plan: move the plan so the tapped room stays in view
@@ -150,8 +173,8 @@ const area = computed(() => {
 
 <template>
   <div class="h-dvh flex flex-col overflow-hidden bg-default text-default">
-    <header class="shrink-0 border-b border-default px-2 sm:px-4 py-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-      <div class="flex items-center gap-1 sm:gap-2 min-w-0 flex-1 sm:flex-none">
+    <header class="shrink-0 border-b border-default px-2 sm:px-4 py-2 flex items-center gap-3">
+      <div class="flex items-center gap-1 sm:gap-2 min-w-0 flex-1">
         <UButton to="/interiors" variant="ghost" color="neutral" size="sm" icon="i-ph-arrow-left" aria-label="Back to interiors" />
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-bold text-highlighted leading-tight truncate">
@@ -161,56 +184,6 @@ const area = computed(() => {
             Block F<span class="hidden sm:inline">, Rajapushpa Imperia</span> · 1,720 sft · <span class="sm:hidden">tap</span><span class="hidden sm:inline">click</span> a room
           </p>
         </div>
-      </div>
-
-      <!-- phones: the layer switches fold behind this button -->
-      <div class="flex items-center gap-1 sm:hidden">
-        <UButton
-          icon="i-ph-stack"
-          :color="layersOpen ? 'primary' : 'neutral'"
-          :variant="layersOpen ? 'soft' : 'outline'"
-          size="sm"
-          aria-label="Layers"
-          :aria-expanded="layersOpen"
-          aria-controls="plan-layers"
-          @click="layersOpen = !layersOpen"
-        />
-        <UButton icon="i-ph-arrows-in" color="neutral" variant="outline" size="sm" aria-label="Fit plan" @click="view?.fit()" />
-        <ColorModeButton />
-      </div>
-
-      <div
-        id="plan-layers"
-        class="w-full sm:w-auto flex-col items-start gap-3 pb-1 sm:pb-0 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2"
-        :class="layersOpen ? 'flex' : 'hidden'"
-      >
-        <div class="flex items-center gap-3">
-          <USwitch v-model="showDims" label="Dimensions" />
-          <div class="inline-flex rounded-md border border-default p-0.5" role="group" aria-label="Dimension units">
-            <UButton size="xs" :color="units === 'ftin' ? 'primary' : 'neutral'" :variant="units === 'ftin' ? 'solid' : 'ghost'" :aria-pressed="units === 'ftin'" @click="units = 'ftin'">
-              ft-in
-            </UButton>
-            <UButton size="xs" :color="units === 'mm' ? 'primary' : 'neutral'" :variant="units === 'mm' ? 'solid' : 'ghost'" :aria-pressed="units === 'mm'" @click="units = 'mm'">
-              mm
-            </UButton>
-          </div>
-        </div>
-        <USwitch v-model="showLabels" label="Room names" />
-        <USwitch v-model="showElec" label="Lights, fans & sockets" />
-        <USwitch v-model="showComm" label="Phone, TV & internet" />
-        <USwitch v-model="showFire" label="Fire alarm & gas" />
-        <USwitch v-model="showFf" label="Sprinklers & extinguishers" />
-        <USwitch v-model="showAc" label="ACs & geysers" />
-        <USwitch v-model="showWater" label="Water & drainage" />
-        <USwitch v-model="showFurniture" label="Architect's furniture" />
-        <USwitch v-model="showContext" label="Corridor & neighbours" />
-      </div>
-
-      <div class="ms-auto hidden sm:flex items-center gap-1">
-        <UButton icon="i-ph-minus" color="neutral" variant="outline" size="sm" aria-label="Zoom out" @click="view?.zoomOut()" />
-        <UButton icon="i-ph-plus" color="neutral" variant="outline" size="sm" aria-label="Zoom in" @click="view?.zoomIn()" />
-        <UButton icon="i-ph-arrows-in" color="neutral" variant="outline" size="sm" aria-label="Fit plan" @click="view?.fit()" />
-        <ColorModeButton />
       </div>
     </header>
 
@@ -235,14 +208,96 @@ const area = computed(() => {
         />
       </div>
 
+      <!-- north arrow: bottom-left on wide screens, top-right on phones (the room sheet covers the bottom there) -->
+      <PlanCompass class="absolute z-[5] pointer-events-none select-none right-2 top-2 sm:right-auto sm:top-auto sm:left-3 sm:bottom-3" :size="64" />
+
+      <!-- floating toolbar, bottom-right like a map control cluster: layers toggle above a zoom/fit cluster -->
+      <div class="absolute z-30 right-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-1.5
+                  sm:right-3 sm:bottom-3">
+        <UButton
+          icon="i-ph-stack"
+          :color="layersOpen ? 'primary' : 'neutral'"
+          :variant="layersOpen ? 'soft' : 'outline'"
+          size="md"
+          class="rounded-xl shadow-lg ring ring-default bg-default/95 backdrop-blur"
+          :aria-expanded="layersOpen"
+          aria-controls="plan-layers"
+          aria-label="Layers"
+          @click="layersOpen = !layersOpen"
+        >
+          <UBadge v-if="servicesOn" :label="String(servicesOn)" size="sm" class="tabular-num rounded-full" :aria-label="`${servicesOn} services on`" />
+        </UButton>
+        <div class="flex sm:flex-col items-center rounded-xl shadow-lg ring ring-default bg-default/95 backdrop-blur overflow-hidden">
+          <UButton icon="i-ph-plus" color="neutral" variant="ghost" size="md" class="rounded-none" aria-label="Zoom in" @click="view?.zoomIn()" />
+          <div class="h-px w-8 sm:w-auto sm:h-px bg-inverted/20 dark:bg-white/10" />
+          <UButton icon="i-ph-minus" color="neutral" variant="ghost" size="md" class="rounded-none" aria-label="Zoom out" @click="view?.zoomOut()" />
+          <div class="h-px w-8 sm:w-auto sm:h-px bg-inverted/20 dark:bg-white/10" />
+          <UButton icon="i-ph-arrows-in" color="neutral" variant="ghost" size="md" class="rounded-none" aria-label="Fit plan" @click="view?.fit()" />
+          <div class="h-px w-8 sm:w-auto sm:h-px bg-inverted/20 dark:bg-white/10" />
+          <ColorModeButton class="rounded-none" />
+        </div>
+      </div>
+
+      <!-- layers panel, floating over the top-left of the plan -->
+      <section
+        v-show="layersOpen"
+        id="plan-layers"
+        aria-label="Layers"
+        class="absolute z-20 inset-x-2 top-2 sm:inset-x-auto sm:left-3 sm:top-3 sm:w-64 max-h-[calc(100%-1rem)] overflow-y-auto
+               rounded-lg shadow-lg ring ring-default bg-default/95 backdrop-blur p-3 select-none"
+      >
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+            Services
+          </h2>
+          <UButton icon="i-ph-x" color="neutral" variant="ghost" size="xs" aria-label="Close layers" @click="layersOpen = false" />
+        </div>
+        <ul class="mt-1">
+          <li v-for="s in services" :key="s.id">
+            <label class="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 -mx-1.5 cursor-pointer hover:bg-elevated">
+              <ElecIcon v-if="s.id === 'elec'" kind="ceiling" :size="20" />
+              <CommIcon v-else-if="s.id === 'comm'" kind="lan" :size="20" />
+              <FireIcon v-else-if="s.id === 'fire'" kind="smoke" :size="20" />
+              <FireIcon v-else-if="s.id === 'ff'" kind="sprinkler" :size="20" />
+              <AcIcon v-else-if="s.id === 'ac'" kind="ac" :size="20" />
+              <WaterIcon v-else kind="sh" :size="20" />
+              <span class="flex-1 text-sm" :class="s.on.value ? 'text-highlighted font-medium' : 'text-default'">{{ s.label }}</span>
+              <USwitch v-model="s.on.value" size="sm" />
+            </label>
+          </li>
+        </ul>
+
+        <h2 class="mt-3 pt-3 border-t border-default text-xs font-semibold uppercase tracking-wide text-muted">
+          Plan
+        </h2>
+        <ul class="mt-1">
+          <li v-for="o in planOptions" :key="o.label">
+            <label class="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 -mx-1.5 cursor-pointer hover:bg-elevated">
+              <span class="flex-1 text-sm" :class="o.on.value ? 'text-highlighted font-medium' : 'text-default'">{{ o.label }}</span>
+              <!-- units only matter while dimensions are shown -->
+              <span v-if="o.label === 'Dimensions' && showDims" class="inline-flex rounded-md border border-default p-0.5" role="group" aria-label="Dimension units">
+                <UButton size="xs" :color="units === 'ftin' ? 'primary' : 'neutral'" :variant="units === 'ftin' ? 'solid' : 'ghost'" :aria-pressed="units === 'ftin'" @click="units = 'ftin'">
+                  ft-in
+                </UButton>
+                <UButton size="xs" :color="units === 'mm' ? 'primary' : 'neutral'" :variant="units === 'mm' ? 'solid' : 'ghost'" :aria-pressed="units === 'mm'" @click="units = 'mm'">
+                  mm
+                </UButton>
+              </span>
+              <USwitch v-model="o.on.value" size="sm" />
+            </label>
+          </li>
+        </ul>
+      </section>
+
       <aside
         v-if="room || showComm || showElec || showFire || showFf || showAc || showWater"
         ref="sheet"
-        class="absolute z-10 flex flex-col gap-3 overflow-y-auto pointer-events-none
+        class="absolute z-10 flex flex-col divide-y divide-default overflow-y-auto overscroll-contain
+               rounded-lg shadow-lg ring ring-default bg-default/95 backdrop-blur
                inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[45%]
                sm:inset-x-auto sm:right-3 sm:top-3 sm:bottom-auto sm:w-80 sm:max-h-[calc(100%-1.5rem)]"
       >
-        <UCard v-if="room" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+        <section v-if="room" class="p-3">
           <div class="flex items-start justify-between gap-2">
             <h2 class="text-lg font-bold text-highlighted leading-tight">
               {{ room.name }}
@@ -325,9 +380,9 @@ const area = computed(() => {
           <p class="mt-4 text-xs text-muted">
             Furniture layouts for this room will open here.
           </p>
-        </UCard>
+        </section>
 
-        <UCard v-if="showElec && plan.elec" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+        <section v-if="showElec && plan.elec" class="p-3">
           <h3 class="text-sm font-semibold text-highlighted mb-2">Lights, fans &amp; sockets</h3>
           <ul class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:text-sm sm:grid-cols-1 sm:gap-y-2">
             <li v-for="k in ELEC_ORDER" :key="k" class="flex items-start gap-1.5 sm:gap-2">
@@ -343,9 +398,9 @@ const area = computed(() => {
             <span class="sm:hidden">Tap a symbol to see what it is.</span>
             <span class="hidden sm:inline">Hover a symbol to see what it is. Zoom in to see each point's number: a switchboard's numbers are the lights and fans (F1–F8) it switches.</span>
           </p>
-        </UCard>
+        </section>
 
-        <UCard v-if="showFire && plan.fire" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+        <section v-if="showFire && plan.fire" class="p-3">
           <h3 class="text-sm font-semibold text-highlighted mb-2">Fire alarm &amp; gas</h3>
           <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-1 sm:gap-y-2">
             <li v-for="k in FIRE_ORDER" :key="k" class="flex items-start gap-2">
@@ -373,9 +428,9 @@ const area = computed(() => {
           <p class="mt-2 text-xs text-muted">
             From the fire alarm &amp; LPG layout. Hooters, call points and the talk-back unit are in the common corridor, not in the flat.
           </p>
-        </UCard>
+        </section>
 
-        <UCard v-if="showFf && plan.firefighting" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+        <section v-if="showFf && plan.firefighting" class="p-3">
           <h3 class="text-sm font-semibold text-highlighted mb-2">Sprinklers &amp; extinguishers</h3>
           <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-1 sm:gap-y-2">
             <li v-for="k in FF_ORDER" :key="k" class="flex items-start gap-2">
@@ -396,9 +451,9 @@ const area = computed(() => {
           <p class="mt-2 text-xs text-muted">
             From the fire fighting layout. Each bedroom, the drawing, dining and living rooms and the kitchen have one wall sprinkler.
           </p>
-        </UCard>
+        </section>
 
-        <UCard v-if="showAc && plan.ac" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+        <section v-if="showAc && plan.ac" class="p-3">
           <h3 class="text-sm font-semibold text-highlighted mb-2">ACs &amp; geysers</h3>
           <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-1 sm:gap-y-2">
             <li v-for="k in AC_ORDER" :key="k" class="flex items-start gap-2">
@@ -421,9 +476,9 @@ const area = computed(() => {
             <span class="hidden sm:inline">Hover an AC or geyser to see its switch, and the reverse.</span>
             From the Power &amp; AC layout. AC switches are where their conduit ends (AC2, AC3 and AC6 by their labels, as they share a geyser's conduit). The drawing doesn't show where the indoor units go, so they're drawn beside their switch.
           </p>
-        </UCard>
+        </section>
 
-        <UCard v-if="showWater && plan.water" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+        <section v-if="showWater && plan.water" class="p-3">
           <h3 class="text-sm font-semibold text-highlighted mb-2">Water &amp; drainage</h3>
           <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-1 sm:gap-y-2">
             <li v-for="k in WATER_ORDER" :key="k" class="flex items-start gap-2">
@@ -437,9 +492,9 @@ const area = computed(() => {
           <p class="mt-2 text-xs text-muted">
             From the as-built water supply &amp; drainage drawing. Hot and cold pipes run inside the wet walls and above the false ceiling, so don't drill near these fixtures.
           </p>
-        </UCard>
+        </section>
 
-        <UCard v-if="showComm && plan.comm" class="pointer-events-auto shadow-lg ring ring-default bg-default/95 backdrop-blur">
+        <section v-if="showComm && plan.comm" class="p-3">
           <h3 class="text-sm font-semibold text-highlighted mb-2">Phone, TV &amp; internet</h3>
           <!-- the junction box first: it's where everything starts -->
           <div class="mb-2.5 flex items-start gap-2.5 rounded-lg p-2" :style="{ background: COMM_ROUTE_COLOR + '1f', boxShadow: `inset 0 0 0 1px ${COMM_ROUTE_COLOR}80` }">
@@ -471,7 +526,7 @@ const area = computed(() => {
           <p class="mt-2 text-xs text-muted hidden sm:block">
             From the as-built communication drawing. Routes are simplified; outlet positions are as drawn.
           </p>
-        </UCard>
+        </section>
       </aside>
     </main>
   </div>
