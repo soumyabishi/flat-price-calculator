@@ -246,29 +246,9 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.fillStyle = p.bg
   ctx.fillRect(0, 0, cssW, cssH)
-
-  // subtle dotted texture on the sheet outside the plan, in screen space so it doesn't zoom with the drawing
-  const pitch = Math.max(6, Math.round(cssW / 110))
-  const tile = document.createElement('canvas')
-  tile.width = tile.height = pitch * (window.devicePixelRatio || 1)
-  const tctx = tile.getContext('2d')!
-  tctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1)
-  tctx.fillStyle = p.ctxText
-  tctx.globalAlpha = 0.55
-  tctx.beginPath()
-  tctx.arc(pitch / 2, pitch / 2, 0.7, 0, 2 * Math.PI)
-  tctx.fill()
-  // static screen-space texture: dots stay put while the plan pans or zooms
-  ctx.fillStyle = ctx.createPattern(tile, 'repeat')!
-  ctx.fillRect(0, 0, cssW, cssH)
-  ctx.globalAlpha = 1
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-
-  // the flat itself stays plain: repaint its footprint over the dot texture
-  ctx.fillStyle = p.bg
-  ctx.fillRect(0, 0, props.plan.width, props.plan.height)
 
   // surroundings: corridor, lift/stair core, lobbies, neighbouring flats — muted, under the flat
   if (props.showContext && props.plan.context) {
