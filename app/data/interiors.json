@@ -613,26 +613,26 @@
             "k": "counter",
             "label": "Utility rinse counter",
             "tag": "Granite",
-            "size": "2'6\" × 2'0\"",
+            "size": "2'8\" × 2'0\"",
             "rect": [
               995,
               944.5,
-              75,
+              81.2,
               60
             ],
             "labelRect": [
-              995,
-              1014,
-              75,
-              24
+              1059,
+              944.5,
+              17,
+              60
             ],
-            "note": "Compact black granite rinse station by the door, under the west end of window KW2. It stops 2'2\" short of the dishwasher so its door can drop flat open. The gas valve, PRS and meter (5'5\" high) sit above this counter, exposed"
+            "note": "Compact black granite rinse station by the door, under the west end of window KW2. It stops 2'0\" short of the dishwasher so its door can drop flat open. The gas valve, PRS and meter (5'5\" high) sit above this counter, exposed"
           },
           {
             "id": "usink",
             "k": "sink",
             "label": "Rinse sink",
-            "size": "600 × 450",
+            "size": "600 × 450 mm · 1'11½\" × 1'5¾\"",
             "rect": [
               998,
               955,
@@ -640,6 +640,90 @@
               45
             ],
             "note": "Rinse and scrape here, then load the dishwasher two steps away. Taps into the line behind the kitchen sink's wall"
+          },
+          {
+            "id": "udryer",
+            "k": "unit",
+            "label": "Ceiling cloth dryer",
+            "tag": "Dryer",
+            "size": "6'0\" × 1'9\" — 6 pipes, 36 ft of line",
+            "rect": [
+              958.2,
+              1016.3,
+              182.3,
+              53.3
+            ],
+            "labelRect": [
+              975,
+              1016.3,
+              150,
+              53.3
+            ],
+            "optional": true,
+            "note": "homWell ceiling dryer (6 pipes × 6 ft) with pulley drop-down: six equally spaced pipes 1'9\" across, running east–west over the middle of the room, east of the meter shaft and clear of the rinse counter. Push the rack fully up before opening the washer's lid — when down it hangs over open floor for hanging clothes"
+          },
+          {
+            "id": "ubroom",
+            "k": "unit",
+            "label": "Broom + mop holder",
+            "tag": "Broom",
+            "size": "40 cm · 5 slots, 6 hooks",
+            "rect": [
+              889,
+              957,
+              5,
+              40
+            ],
+            "labelRect": [
+              892,
+              957,
+              28,
+              20
+            ],
+            "optional": true,
+            "note": "Broom/mop holder (5 slots + 6 hooks) screwed straight onto the west wall between the door and the duct shaft, at about 3'10\"–5'2\" high — no cover. Brooms hang tight to the wall, clear of the door's swing, the gas line and the machines"
+          },
+          {
+            "id": "umop",
+            "k": "unit",
+            "label": "Spin mop bucket",
+            "tag": "Mop",
+            "size": "1'6½\" × 10\"",
+            "rect": [
+              889,
+              1011.4,
+              47.6,
+              25.4
+            ],
+            "labelRect": [
+              892,
+              1011.4,
+              44,
+              14
+            ],
+            "optional": true,
+            "note": "Scotch-Brite twin bucket (1'6½\" × 10\") parked in the pocket between the broom wall and the duct shaft, hugging the south-west corner — out of the walkway and every swing except a fully-open door, whose leaf grazes its corner (the door stopper rests it before that). Backup: rolls under the rinse counter"
+          },
+          {
+            "id": "udetsh",
+            "k": "unit",
+            "label": "Detergent shelf",
+            "tag": "Shelf",
+            "size": "2 open shelves, 10\" deep",
+            "rect": [
+              1124,
+              1056.5,
+              70,
+              25
+            ],
+            "labelRect": [
+              1127,
+              1056.5,
+              64,
+              14
+            ],
+            "optional": true,
+            "note": "Open 2-shelf rack on the south wall (the solid 750 mm segment beside the opening), 10\" deep, boards at about 4'6\" and 5'9\" — above the machine's lid reach (4'2\") and its top. Holds detergents, dishwasher tablets, jars and cleaning bits; nothing over 3 kg"
           }
         ],
         "dims": [
@@ -649,21 +733,21 @@
               1012
             ],
             "to": [
-              1070,
+              1076.2,
               1012
             ],
-            "text": "2'6\" granite counter"
+            "text": "2'8\" granite counter"
           },
           {
             "from": [
-              1070,
+              1076.2,
               982
             ],
             "to": [
               1136.5,
               982
             ],
-            "text": "2'2\" so the DW door drops flat"
+            "text": "2'0\" so the DW door drops flat"
           },
           {
             "from": [
@@ -836,8 +920,10 @@
               "Counters on the east wall (8'9\") and south wall (4'7\"), 2'0\" deep. Hob on the east wall where the gas and chimney points are; sink on the south wall by window KW2, on the existing plumbing.",
               "Double-door fridge (3'0\" × 2'6\") on the north wall, on its existing power point, with a 1'10\" tall pantry beside it up to the east counter.",
               "Work triangle fridge–sink–hob about 17 ft in total: compact and efficient. 4'3½\" between the fridge and the sink counter; the west half of the kitchen stays open towards the dining.",
-              "Utility: dishwasher on the east wall on its point with wall cabinets above it; washing machine (LG 6.5 kg top-load, 540 × 560) beside it — no cabinet over the machine, the lid opens up. The gas line runs along the dividing wall under window KW2 — the valve, PRS and meter (5'5\" high) sit above the rinse counter, exposed.",
-              "Utility sink: a compact black granite rinse counter (2'6\" × 2'0\") by the door, with a 600 × 450 sink: rinse and scrape dishes here, then load the dishwasher two steps away. It stops 2'2\" short of the dishwasher so its door drops flat open; 2'6½\" left in front of the counter."
+              "Utility: dishwasher on the east wall on its point with wall cabinets above it; washing machine (LG 6.5 kg top-load, 540 × 560) beside it — no cabinet over the machine, the lid opens up. Detergents and dishwasher tablets live on a 2-shelf open rack on the south wall beside the machine (boards at about 4'6\" and 5'9\" — clear of the lid swing). The gas line runs along the dividing wall under window KW2 — the valve, PRS and meter (5'5\" high) sit above the rinse counter, exposed.",
+              "Utility sink: a compact black granite rinse counter (2'8\" × 2'0\") by the door, with a 600 × 450 sink: rinse and scrape dishes here, then load the dishwasher two steps away. It stops 2'0\" short of the dishwasher so its door drops flat open; 2'6½\" left in front of the counter.",
+              "Ceiling dryer: a homWell 6-pipe × 6 ft drop-down cloth dryer (36 ft of line) on the ceiling over the middle of the room — six pipes 1'9\" across, east of the meter shaft, clear of the rinse counter, its east end just short of the washer. Push it fully up before opening the washer's lid.",
+              "Brooms and mops: the 5-slot broom holder hangs directly on the west wall just inside the door — brooms sit tight to the wall, clear of the door's swing, the gas line on the north side and the machines. The spin-mop bucket (1'6½\" × 10\") parks in the corner pocket north of the duct shaft, out of the walkway — under the rinse counter as the backup spot."
             ]
           },
           {
