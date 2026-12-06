@@ -53,8 +53,8 @@ function ftIn(mmText: string) {
 function palette() {
   const dark = colorMode.value === 'dark'
   return dark
-    ? { bg: '#171717', wall: '#737373', wallEdge: '#a3a3a3', line: '#d4d4d4', thin: '#737373', dim: '#a3a3a3', dimText: '#d4d4d4', label: '#fafafa', sub: '#d4d4d4', furn: '#525252', ctxWall: '#404040', ctxLine: '#525252', ctxText: '#8a8a8a', hover: 'rgba(250,250,250,.07)', sel: 'rgba(74,222,128,.16)', selEdge: '#4ade80' }
-    : { bg: '#ffffff', wall: '#b5b5b5', wallEdge: '#6b6b6b', line: '#262626', thin: '#a3a3a3', dim: '#737373', dimText: '#404040', label: '#171717', sub: '#404040', furn: '#c4c4c4', ctxWall: '#dcdcdc', ctxLine: '#b0b0b0', ctxText: '#8a8a8a', hover: 'rgba(23,23,23,.05)', sel: 'rgba(22,163,74,.14)', selEdge: '#16a34a' }
+    ? { bg: '#171717', wall: '#737373', wallEdge: '#a3a3a3', line: '#d4d4d4', thin: '#737373', dim: '#a3a3a3', dimText: '#d4d4d4', label: '#fafafa', sub: '#d4d4d4', furn: '#525252', ctxWall: '#404040', ctxLine: '#525252', ctxText: '#8a8a8a', hover: 'rgba(250,250,250,.07)', sel: 'rgba(74,222,128,.16)', selEdge: '#4ade80', grid: 'rgba(255,255,255,.05)', gridMajor: 'rgba(255,255,255,.1)' }
+    : { bg: '#ffffff', wall: '#b5b5b5', wallEdge: '#6b6b6b', line: '#262626', thin: '#a3a3a3', dim: '#737373', dimText: '#404040', label: '#171717', sub: '#404040', furn: '#c4c4c4', ctxWall: '#dcdcdc', ctxLine: '#b0b0b0', ctxText: '#8a8a8a', hover: 'rgba(23,23,23,.05)', sel: 'rgba(22,163,74,.14)', selEdge: '#16a34a', grid: 'rgba(0,0,0,.05)', gridMajor: 'rgba(0,0,0,.1)' }
 }
 
 function buildPaths() {
@@ -249,6 +249,45 @@ function draw() {
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * tx, dpr * ty)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
+
+  // 1 m drafting grid (plan unit = 10 mm), lined up with the flat's inner wall faces; pans and zooms with the plan
+  {
+    const M = 100
+    const [ox, oy] = [122.5, 32.5] // inner corner of Bedroom 2
+    const perM = M * s // screen px per metre
+    const minorA = Math.min(1, Math.max(0, (perM - 8) / 12)) // 1 m lines fade out when zoomed far out
+    const x0 = -tx / s, y0 = -ty / s, x1 = (cssW - tx) / s, y1 = (cssH - ty) / s
+    const i0 = Math.floor((x0 - ox) / M), i1 = Math.ceil((x1 - ox) / M)
+    const j0 = Math.floor((y0 - oy) / M), j1 = Math.ceil((y1 - oy) / M)
+    const minor = new Path2D(), major = new Path2D()
+    for (let i = i0; i <= i1; i++) {
+      const x = ox + i * M
+      ;(i % 5 ? minor : major).moveTo(x, y0)
+      ;(i % 5 ? minor : major).lineTo(x, y1)
+    }
+    for (let j = j0; j <= j1; j++) {
+      const y = oy + j * M
+      ;(j % 5 ? minor : major).moveTo(x0, y)
+      ;(j % 5 ? minor : major).lineTo(x1, y)
+    }
+    ctx.lineWidth = px
+    ctx.lineCap = 'butt'
+    if (minorA > 0) {
+      ctx.globalAlpha = minorA
+      ctx.strokeStyle = p.grid
+      ctx.stroke(minor)
+      ctx.globalAlpha = 1
+    }
+    ctx.strokeStyle = p.gridMajor
+    ctx.stroke(major)
+    ctx.lineCap = 'round'
+    // rooms stay clean: the grid only shows around the flat
+    ctx.fillStyle = p.bg
+    for (const r of props.plan.rooms) {
+      const [x, y, w, h] = r.rect as [number, number, number, number]
+      ctx.fillRect(x, y, w, h)
+    }
+  }
 
   // surroundings: corridor, lift/stair core, lobbies, neighbouring flats — muted, under the flat
   if (props.showContext && props.plan.context) {
