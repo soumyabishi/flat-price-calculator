@@ -31,7 +31,7 @@ const view = ref<{ zoomIn: () => void, zoomOut: () => void, fit: () => void, rev
 const layersOpen = ref(false)
 const sheet = ref<{ setSnap: (k: SheetSnap) => void, phone: boolean, heightOf: (k: SheetSnap) => number } | null>(null)
 const snap = ref<SheetSnap>('peek')
-const sheetOpen = computed(() => !!room.value || servicesOn.value > 0)
+const sheetOpen = computed(() => !!selected.value || servicesOn.value > 0)
 
 // the layers panel starts open on wide screens, folded away on phones
 onMounted(() => {
@@ -56,7 +56,23 @@ const planOptions = [
 ] as const
 const servicesOn = computed(() => services.filter(s => s.on.value).length)
 
-const room = computed(() => plan.rooms.find(r => r.id === selected.value) ?? null)
+// the room the card shows: follows the selection, but holds the last room while the sheet slides away,
+// so it leaves with its content like an iOS sheet instead of collapsing on the way down
+const cardId = ref<string | null>(selected.value)
+const swap = ref('none') // room-to-room changes animate; opening from nothing doesn't
+let clearCard: ReturnType<typeof setTimeout> | undefined
+watch(selected, (id) => {
+  clearTimeout(clearCard)
+  if (id) {
+    swap.value = cardId.value && cardId.value !== id ? 'room-swap' : 'none'
+    cardId.value = id
+    return
+  }
+  swap.value = 'none'
+  if (servicesOn.value) cardId.value = null
+  else clearCard = setTimeout(() => (cardId.value = null), 500)
+}, { flush: 'sync' })
+const room = computed(() => plan.rooms.find(r => r.id === cardId.value) ?? null)
 
 // on phones the room card is a bottom sheet: tapping a room opens it half-way and moves the plan so the room stays in view
 watch(selected, async (id) => {
@@ -343,7 +359,7 @@ const area = computed(() => {
         <template #actions>
           <UButton v-if="room" icon="i-ph-x" color="neutral" variant="ghost" size="xs" aria-label="Clear selection" @click="selected = null" />
         </template>
-        <Transition name="room-swap" mode="out-in">
+        <Transition :name="swap" mode="out-in">
           <section v-if="room" :key="room.id" class="p-3">
           <div class="hidden sm:flex items-start justify-between gap-2">
             <h2 class="text-lg font-bold text-highlighted leading-tight">

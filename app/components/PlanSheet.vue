@@ -34,7 +34,8 @@ const shown = computed(() => (entered.value && props.open ? drag.value ?? height
 const style = computed(() => phone.value
   ? {
       height: `${maxH.value}px`,
-      transform: `translateY(${shown.value ? maxH.value - shown.value : maxH.value + 24}px)`, // closed: fully below, shadow too
+      // closed: its own height (plus the shadow) below the edge, so it rises from off-screen whatever its content measures
+      transform: shown.value ? `translateY(${maxH.value - shown.value}px)` : 'translateY(calc(100% + 24px))',
       transition: drag.value === null ? `transform 500ms ${EASE}` : 'none',
     }
   : {})
@@ -159,7 +160,6 @@ function onUp(e: PointerEvent) {
         </div>
         <div class="flex items-center gap-1 shrink-0" @pointerdown.stop>
           <slot name="actions" />
-          <UIcon name="i-ph-caret-up" class="size-5 text-muted transition-transform duration-500" :class="snap === 'peek' ? '' : 'rotate-180'" />
         </div>
       </div>
     </div>
