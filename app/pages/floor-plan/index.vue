@@ -345,6 +345,12 @@ const area = computed(() => {
         </template>
         <Transition name="room-swap" mode="out-in">
           <section v-if="room" :key="room.id" class="p-3">
+          <div class="hidden sm:flex items-start justify-between gap-2">
+            <h2 class="text-lg font-bold text-highlighted leading-tight">
+              {{ room.name }}
+            </h2>
+            <UButton icon="i-ph-x" color="neutral" variant="ghost" size="xs" aria-label="Clear selection" @click="selected = null" />
+          </div>
           <dl class="sm:mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt class="text-muted">Size</dt>
             <dd class="tabular-num">{{ room.size }}</dd>
