@@ -1301,5 +1301,1562 @@
         ]
       }
     ]
+  },
+  "master-bedroom": {
+    "room": "master-bedroom",
+    "chosen": "b",
+    "options": [
+      {
+        "id": "b",
+        "name": "Option B",
+        "title": "Workroom · open shelves + dresser in the SW corner · desk alone on the east wall",
+        "roomName": "WORKROOM",
+        "labelAt": [
+          370,
+          795
+        ],
+        "source": "Figma: 07 · Workroom — Option B: dresser on wardrobe wall",
+        "items": [
+          {
+            "id": "seat",
+            "k": "sofa",
+            "label": "Window seat",
+            "tag": "Window seat",
+            "size": "4'7\" × 1'10\"",
+            "rect": [
+              122.5,
+              727.9,
+              55,
+              140.1
+            ],
+            "note": "Sitting area under window W4, on the west wall"
+          },
+          {
+            "id": "seatback",
+            "k": "back",
+            "label": "Back cushion",
+            "rect": [
+              124.5,
+              729.9,
+              12,
+              136
+            ],
+            "part": true
+          },
+          {
+            "id": "wardrobe",
+            "k": "wardrobe",
+            "label": "Wardrobe",
+            "size": "5'6½\" × 1'10\"",
+            "rect": [
+              122.5,
+              868,
+              55,
+              168.5
+            ],
+            "shutters": 4,
+            "open": "e",
+            "note": "West wall, from the window seat to the open shelves. 4 hinged shutters of 1'4½\" that all swing clear of the dresser"
+          },
+          {
+            "id": "shelves",
+            "k": "shelves",
+            "label": "Open shelves",
+            "tag": "Shelves",
+            "size": "1'6\" × 1'10\"",
+            "rect": [
+              122.5,
+              1036.5,
+              55,
+              45
+            ],
+            "bays": 3,
+            "note": "Last 1'6\" of the wardrobe run, no shutters. Faces the walkway: perfumes, accessories and daily things next to the mirror"
+          },
+          {
+            "id": "dresser",
+            "k": "dresser",
+            "label": "Dresser",
+            "size": "1'10\" × 1'6\"",
+            "rect": [
+              177.5,
+              1036.5,
+              55,
+              45
+            ],
+            "note": "SW corner against the south wall, beside the open shelves. Its east end, next to the bed head, doubles as a bedside shelf"
+          },
+          {
+            "id": "mirror",
+            "k": "mirror",
+            "label": "Mirror",
+            "size": "490 wide",
+            "rect": [
+              180.5,
+              1078.5,
+              49,
+              3
+            ],
+            "note": "On the south wall above the dresser"
+          },
+          {
+            "id": "stand",
+            "k": "zone",
+            "label": "Standing space",
+            "rect": [
+              177.5,
+              981.5,
+              55,
+              55
+            ],
+            "part": true
+          },
+          {
+            "id": "headboard",
+            "k": "headboard",
+            "label": "Headboard",
+            "size": "4\" deep",
+            "rect": [
+              232.5,
+              1071.5,
+              152.5,
+              10
+            ],
+            "note": "South wall. The old bedside board and tube light 15 are behind it"
+          },
+          {
+            "id": "bed",
+            "k": "bed",
+            "label": "Queen bed",
+            "size": "5'0\" × 6'6\"",
+            "rect": [
+              232.5,
+              873.5,
+              152.5,
+              198
+            ],
+            "head": "s",
+            "note": "Head on the south wall, no side tables. 4'9\" from the bed foot to the north wall"
+          },
+          {
+            "id": "desk",
+            "k": "desk",
+            "label": "Work desk",
+            "size": "5'0\" × 2'0\"",
+            "rect": [
+              461,
+              931.5,
+              60,
+              150
+            ],
+            "note": "Alone on the east wall, ending at the south wall. The 4'3½\" of wall north of it is free for a bookshelf, printer unit or a longer desk"
+          },
+          {
+            "id": "chair",
+            "k": "chair",
+            "label": "Work chair",
+            "size": "Ø550",
+            "rect": [
+              398,
+              979,
+              55,
+              55
+            ],
+            "note": "2'6\" of chair space between the bed and the desk"
+          }
+        ],
+        "dims": [
+          {
+            "from": [
+              177.5,
+              920
+            ],
+            "to": [
+              232.5,
+              920
+            ],
+            "text": "1'10\" walkway"
+          },
+          {
+            "from": [
+              385,
+              960
+            ],
+            "to": [
+              461,
+              960
+            ],
+            "text": "2'6\" chair space"
+          },
+          {
+            "from": [
+              300,
+              727.9
+            ],
+            "to": [
+              300,
+              873.5
+            ],
+            "text": "4'9\" bed foot to north wall"
+          }
+        ],
+        "points": [
+          {
+            "id": "M1",
+            "k": "move",
+            "sym": "elec:socket",
+            "x": 331.1,
+            "y": 727.5,
+            "wall": "n",
+            "label": "TV socket board",
+            "to": "N3",
+            "note": "No TV planned: shift these sockets to the dresser"
+          },
+          {
+            "id": "M2",
+            "k": "move",
+            "sym": "comm:lan",
+            "x": 388.9,
+            "y": 727.5,
+            "wall": "n",
+            "label": "Data outlet",
+            "to": "N4",
+            "note": "No TV planned: run the data point to the desk"
+          },
+          {
+            "id": "M3",
+            "k": "move",
+            "sym": "elec:switch",
+            "x": 251.3,
+            "y": 1081.5,
+            "wall": "s",
+            "label": "Bedside board 15, 16, F3",
+            "to": "N1",
+            "note": "Ends up behind the headboard: bring it out through the headboard"
+          },
+          {
+            "id": "N1",
+            "k": "new",
+            "sym": "elec:switch",
+            "x": 238,
+            "y": 1071.5,
+            "wall": "s",
+            "height": "about 2'6\"",
+            "label": "Bedside switches, west",
+            "note": "In the headboard's west end, above the dresser top: room lights, fan F3, headboard light"
+          },
+          {
+            "id": "N2",
+            "k": "new",
+            "sym": "elec:switch",
+            "x": 379,
+            "y": 1071.5,
+            "wall": "s",
+            "height": "about 2'6\"",
+            "label": "Bedside switches, east",
+            "note": "In the headboard's east end, two-way with N1, plus a USB socket"
+          },
+          {
+            "id": "N3",
+            "k": "new",
+            "sym": "elec:socket",
+            "x": 208,
+            "y": 1081.5,
+            "wall": "s",
+            "height": "about 3'3\"",
+            "label": "Dresser sockets",
+            "note": "Hair dryer and mirror light, just above the dresser top at the mirror's edge"
+          },
+          {
+            "id": "N4",
+            "k": "new",
+            "sym": "comm:lan",
+            "x": 521,
+            "y": 1050,
+            "wall": "e",
+            "height": "about 2'9\"",
+            "label": "Desk data",
+            "note": "East wall above the desk, beside the desk power board"
+          },
+          {
+            "id": "L1",
+            "k": "light",
+            "sym": "elec:wardrobe",
+            "x": 122.5,
+            "y": 979.5,
+            "wall": "w",
+            "label": "Wall light 19",
+            "note": "Behind the new wardrobe: wire it as the wardrobe light"
+          },
+          {
+            "id": "L2",
+            "k": "light",
+            "sym": "elec:tube",
+            "x": 369.4,
+            "y": 1081.5,
+            "wall": "s",
+            "label": "Tube light 15",
+            "note": "Behind the headboard: replace with an LED strip in the headboard as a reading / backlight"
+          },
+          {
+            "id": "L3",
+            "k": "light",
+            "sym": "elec:wall",
+            "x": 521,
+            "y": 901.1,
+            "wall": "e",
+            "label": "Wall light 16",
+            "note": "On the free east wall north of the desk: lights a bookshelf or printer unit. The sprinkler head is right beside it, so keep anything here well below the ceiling"
+          },
+          {
+            "id": "E1",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 420.4,
+            "y": 727.5,
+            "wall": "n",
+            "label": "Entry switch board",
+            "note": "Tube light 15 and fan F3"
+          },
+          {
+            "id": "E2",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 204.5,
+            "y": 727.5,
+            "wall": "n",
+            "label": "Toilet light & exhaust board",
+            "note": "Points 13 and 14, outside the toilet door"
+          },
+          {
+            "id": "G2",
+            "k": "keep",
+            "sym": "ac:gsw",
+            "x": 196,
+            "y": 727.5,
+            "wall": "n",
+            "label": "Geyser G2 switch",
+            "note": "For the Toilet 1 geyser, beside E2"
+          },
+          {
+            "id": "E3",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 148.9,
+            "y": 727.5,
+            "wall": "n",
+            "label": "Wall light 17 switch",
+            "note": "Above the window seat's north end"
+          },
+          {
+            "id": "W17",
+            "k": "keep",
+            "sym": "elec:wall",
+            "x": 122.5,
+            "y": 804.7,
+            "wall": "w",
+            "label": "Wall light 17",
+            "note": "Above the window seat: a reading light for the sitting area"
+          },
+          {
+            "id": "AC3",
+            "k": "keep",
+            "sym": "ac:ac",
+            "x": 320,
+            "y": 727.5,
+            "wall": "n",
+            "height": "about 7'0\"",
+            "label": "AC3 indoor unit",
+            "note": "High on the north wall, blowing along the bed"
+          },
+          {
+            "id": "ACS",
+            "k": "keep",
+            "sym": "ac:acsw",
+            "x": 280,
+            "y": 727.5,
+            "wall": "n",
+            "label": "AC3 switch",
+            "note": "20 A, beside the indoor unit"
+          },
+          {
+            "id": "E4",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 464.3,
+            "y": 1081.5,
+            "wall": "s",
+            "height": "about 3'3\"",
+            "label": "Desk power board 18",
+            "note": "At the desk's south end, above the desk top"
+          },
+          {
+            "id": "E5",
+            "k": "keep",
+            "sym": "comm:tel",
+            "x": 492,
+            "y": 1081.5,
+            "wall": "s",
+            "label": "Telephone point",
+            "note": "At the desk"
+          },
+          {
+            "id": "TV",
+            "k": "keep",
+            "sym": "comm:tv",
+            "x": 364.4,
+            "y": 727.5,
+            "wall": "n",
+            "label": "TV outlet",
+            "note": "No TV planned: blank plate, kept for a future wall TV"
+          },
+          {
+            "id": "F3",
+            "k": "keep",
+            "sym": "elec:fan",
+            "x": 369.4,
+            "y": 931.3,
+            "label": "Ceiling fan F3",
+            "note": "Over the bed"
+          },
+          {
+            "id": "SD",
+            "k": "keep",
+            "sym": "fire:smoke",
+            "x": 370.1,
+            "y": 835.4,
+            "label": "Smoke detector",
+            "note": "Ceiling, between the bed foot and the north wall"
+          }
+        ],
+        "notes": [
+          {
+            "heading": "Layout",
+            "lines": [
+              "SW corner: the last 1'6\" of the wardrobe run becomes open shelves (no shutters), and a 1'10\" × 1'6\" dresser with a mirror above it sits beside them against the south wall.",
+              "You stand in the 1'10\" walkway in front of the dresser, with the bed beside you. The open shelves face the walkway, so they're reachable above the dresser top.",
+              "Wardrobe from the window seat to the open shelves: 5'6½\" × 1'10\" with 4 hinged shutters of 1'4½\". The shuttered part ends where the dresser starts, so every shutter swings clear.",
+              "East wall has only the work desk (5'0\" × 2'0\"). The 4'3½\" of wall between the door swing and the desk is free for a bookshelf, printer unit or a longer desk.",
+              "Unchanged: window seat 4'7\" × 1'10\" under W4, queen bed head south (no side tables), 1'10\" walkway, 2'6\" chair space."
+            ]
+          },
+          {
+            "heading": "Services to check",
+            "lines": [
+              "The headboard covers the old bedside board (M3) and tube light 15: bring the switches out through the headboard at both ends, and turn the tube into a headboard light.",
+              "No TV here: the TV sockets (M1) go to the dresser and the data point (M2) to the desk. The TV outlet can stay behind a blank plate.",
+              "Wall light 19 ends up inside the wardrobe: use it as the wardrobe light.",
+              "The Figma points layer for this frame was drawn for a different bed position; these points follow Option B's layout."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "bedroom-2": {
+    "room": "bedroom-2",
+    "chosen": "a",
+    "options": [
+      {
+        "id": "a",
+        "name": "Now",
+        "title": "Single bed · study desk · wardrobe · window seat",
+        "roomName": "BEDROOM 2",
+        "labelAt": [
+          235,
+          200
+        ],
+        "source": "Figma: 10A · Bedroom 2 — Now",
+        "items": [
+          {
+            "id": "wardrobe",
+            "k": "wardrobe",
+            "label": "Wardrobe",
+            "size": "6'7\" × 2'0\"",
+            "rect": [
+              122.5,
+              32.5,
+              60,
+              202.5
+            ],
+            "shutters": 4,
+            "open": "e",
+            "note": "West wall, north of the window. 4 hinged shutters, adjustable inside"
+          },
+          {
+            "id": "seat",
+            "k": "sofa",
+            "label": "Window seat",
+            "tag": "Seat",
+            "size": "3'10½\" × 1'6\"",
+            "rect": [
+              122.5,
+              237,
+              45,
+              118
+            ],
+            "note": "Bench under window W4"
+          },
+          {
+            "id": "desk",
+            "k": "desk",
+            "label": "Study desk",
+            "size": "5'0\" × 2'0\"",
+            "rect": [
+              238,
+              32.5,
+              150,
+              60
+            ],
+            "note": "North wall, facing north, daylight from the west window on your left. Can extend to 8'0\" for two later"
+          },
+          {
+            "id": "chair",
+            "k": "chair",
+            "label": "Chair",
+            "rect": [
+              289,
+              100,
+              48,
+              48
+            ],
+            "note": "3'0½\" of chair space between the desk and the side table"
+          },
+          {
+            "id": "headboard",
+            "k": "headboard",
+            "label": "Headboard",
+            "size": "4\" deep",
+            "rect": [
+              511,
+              182.5,
+              10,
+              96.5
+            ],
+            "note": "East wall, over the planned bed-head switch"
+          },
+          {
+            "id": "bed",
+            "k": "bed",
+            "label": "Single bed",
+            "size": "3'0\" × 6'3\"",
+            "rect": [
+              320.5,
+              185,
+              190.5,
+              91.5
+            ],
+            "head": "e",
+            "note": "Head on the east wall, where the bed-head switch and light are planned. Clear of the entry door's swing"
+          },
+          {
+            "id": "side",
+            "k": "side",
+            "label": "Side table",
+            "size": "1'6\" × 1'6\"",
+            "rect": [
+              476,
+              140,
+              45,
+              45
+            ],
+            "note": "North side of the bed",
+            "tag": "Side"
+          },
+          {
+            "id": "shelves",
+            "k": "shelf",
+            "label": "Wall shelves",
+            "rect": [
+              303.5,
+              359.5,
+              122.5,
+              8
+            ],
+            "note": "On the south wall between the two doors, mounted above head height"
+          }
+        ],
+        "dims": [
+          {
+            "from": [
+              420,
+              92.5
+            ],
+            "to": [
+              420,
+              185
+            ],
+            "text": "3'0½\" chair space"
+          },
+          {
+            "from": [
+              450,
+              276.5
+            ],
+            "to": [
+              450,
+              367.5
+            ],
+            "text": "3'0\" walkway"
+          },
+          {
+            "from": [
+              182.5,
+              250
+            ],
+            "to": [
+              320.5,
+              250
+            ],
+            "text": "4'6½\" bed foot to wardrobe"
+          }
+        ],
+        "points": [
+          {
+            "id": "N1",
+            "k": "new",
+            "sym": "elec:socket",
+            "x": 258,
+            "y": 32.5,
+            "wall": "n",
+            "height": "about 2'9\"",
+            "label": "Desk sockets",
+            "note": "North wall just above the desk top, at its west end: laptop, lamp, charger. The room has no power on this wall today"
+          },
+          {
+            "id": "N2",
+            "k": "new",
+            "sym": "elec:socket",
+            "x": 521,
+            "y": 160,
+            "wall": "e",
+            "height": "about 2'3\"",
+            "label": "Bedside socket",
+            "note": "East wall above the side table, for a phone charger and reading lamp"
+          },
+          {
+            "id": "L1",
+            "k": "light",
+            "sym": "elec:wall",
+            "x": 371,
+            "y": 32.5,
+            "wall": "n",
+            "label": "Wall light 5",
+            "note": "Above the desk's east end: use it as the desk light"
+          },
+          {
+            "id": "E1",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 521,
+            "y": 59.4,
+            "wall": "e",
+            "label": "Room switch board",
+            "note": "Tube light 4, wall light 5 and fan F2"
+          },
+          {
+            "id": "E2",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 521,
+            "y": 243.2,
+            "wall": "e",
+            "height": "about 2'6\"",
+            "label": "Bed-head switch",
+            "note": "Foot light 7. Behind the headboard: leave a cut-out for it"
+          },
+          {
+            "id": "T4",
+            "k": "keep",
+            "sym": "elec:tube",
+            "x": 521,
+            "y": 153.6,
+            "wall": "e",
+            "label": "Tube light 4",
+            "note": "Over the side table and bed head"
+          },
+          {
+            "id": "F2",
+            "k": "keep",
+            "sym": "elec:fan",
+            "x": 371,
+            "y": 153.6,
+            "label": "Ceiling fan F2",
+            "note": "Between the desk chair and the bed"
+          },
+          {
+            "id": "W6",
+            "k": "keep",
+            "sym": "elec:wall",
+            "x": 122.5,
+            "y": 296.7,
+            "wall": "w",
+            "label": "Wall light 6",
+            "note": "Above the window seat: a reading light"
+          },
+          {
+            "id": "E3",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 158.1,
+            "y": 367.5,
+            "wall": "s",
+            "label": "Wall light 6 switch",
+            "note": "South wall by the window seat"
+          },
+          {
+            "id": "W8",
+            "k": "keep",
+            "sym": "elec:wardrobe",
+            "x": 122.5,
+            "y": 100.2,
+            "wall": "w",
+            "label": "Wardrobe light 8",
+            "note": "Inside the wardrobe"
+          },
+          {
+            "id": "G1",
+            "k": "keep",
+            "sym": "ac:gsw",
+            "x": 200.8,
+            "y": 367.5,
+            "wall": "s",
+            "label": "Geyser G1 switch",
+            "note": "Toilet 2 geyser, outside the toilet door"
+          },
+          {
+            "id": "E4",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 213.4,
+            "y": 367.5,
+            "wall": "s",
+            "label": "Toilet light & exhaust board",
+            "note": "Points 9 and 10"
+          },
+          {
+            "id": "ACS",
+            "k": "keep",
+            "sym": "ac:acsw",
+            "x": 267,
+            "y": 367.5,
+            "wall": "s",
+            "label": "AC2 switch & indoor unit",
+            "note": "20 A switch above the toilet door. The unit goes high on this wall beside it: keep the top wall shelf well below it and clear of its airflow"
+          },
+          {
+            "id": "TV",
+            "k": "keep",
+            "sym": "comm:tv",
+            "x": 335.2,
+            "y": 367.5,
+            "wall": "s",
+            "label": "TV outlet",
+            "note": "Below the wall shelves, spare for a small TV later"
+          },
+          {
+            "id": "LAN",
+            "k": "keep",
+            "sym": "comm:lan",
+            "x": 310.7,
+            "y": 367.5,
+            "wall": "s",
+            "label": "Data outlet",
+            "note": "Beside the TV outlet"
+          },
+          {
+            "id": "E5",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 360.1,
+            "y": 367.5,
+            "wall": "s",
+            "label": "TV socket board",
+            "note": "Below the wall shelves"
+          },
+          {
+            "id": "FL7",
+            "k": "keep",
+            "sym": "elec:foot",
+            "x": 390.3,
+            "y": 367.5,
+            "wall": "s",
+            "label": "Foot light 7",
+            "note": "Low by the entry door, switched from the bed head"
+          },
+          {
+            "id": "SD",
+            "k": "keep",
+            "sym": "fire:smoke",
+            "x": 271.6,
+            "y": 157.5,
+            "label": "Smoke detector",
+            "note": "Ceiling, in the open middle of the room"
+          }
+        ],
+        "notes": [
+          {
+            "heading": "Layout",
+            "lines": [
+              "Single bed 3'0\" × 6'3\" (standard size, check yours) with its head on the east wall, where the bed-head switch and light are already planned. Side table on the north side. The bed is clear of the entry door's swing.",
+              "Study desk 5'0\" × 2'0\" on the north wall, facing north, with daylight from the west window on your left. 3'0½\" of chair space in front of it.",
+              "The single bed frees the room: 3'0\" walkway from the entry door, 4'6½\" between the bed foot and the wardrobe, and open floor in the middle.",
+              "Wardrobe 6'7\" × 2'0\" (west wall, north of the window), window seat under W4, wall shelves between the doors: all unchanged.",
+              "Later for kids: the same spot takes a bunk or a trundle, and the desk extends to 8'0\" for two."
+            ]
+          },
+          {
+            "heading": "Services to check",
+            "lines": [
+              "The desk wall has no sockets today: add a desk board above the desk top (N1). Wall light 5 is already above the desk, so it becomes the desk light.",
+              "Add a socket above the side table (N2) for a lamp and charger.",
+              "The bed-head switch for foot light 7 is behind the headboard: leave a cut-out in it.",
+              "AC2 is high on the south wall over the shelves: keep the top shelf well below the unit."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "living": {
+    "room": "living",
+    "chosen": "b",
+    "options": [
+      {
+        "id": "b",
+        "name": "Option B",
+        "title": "3-seater facing east · full-height curtains · crockery unit with keys",
+        "roomName": "LIVING",
+        "labelAt": [
+          705,
+          748
+        ],
+        "source": "Figma: 14B · Living room — Option B: crockery unit on the east wall",
+        "items": [
+          {
+            "id": "rug",
+            "k": "zone",
+            "label": "Rug",
+            "size": "6'6\" × 4'7\"",
+            "rect": [
+              640,
+              800,
+              140,
+              140
+            ],
+            "color": "#a8a29e",
+            "optional": true,
+            "note": "Under the coffee table, pulls the seating together"
+          },
+          {
+            "id": "sofa",
+            "k": "sofa",
+            "label": "3-seater sofa",
+            "tag": "3-seater",
+            "size": "~7'0\" × 3'0\"",
+            "rect": [
+              538,
+              765,
+              90,
+              210
+            ],
+            "labelRect": [
+              556,
+              781,
+              72,
+              178
+            ],
+            "note": "West wall, facing east. Assumed size: send the real one and it gets adjusted. Ends about 6\" short of the curtains"
+          },
+          {
+            "id": "sofaback",
+            "k": "back",
+            "label": "Sofa back",
+            "rect": [
+              538,
+              765,
+              18,
+              210
+            ],
+            "part": true
+          },
+          {
+            "id": "sofaarm1",
+            "k": "back",
+            "label": "Sofa arm",
+            "rect": [
+              556,
+              765,
+              72,
+              16
+            ],
+            "part": true
+          },
+          {
+            "id": "sofaarm2",
+            "k": "back",
+            "label": "Sofa arm",
+            "rect": [
+              556,
+              959,
+              72,
+              16
+            ],
+            "part": true
+          },
+          {
+            "id": "table",
+            "k": "table",
+            "label": "Coffee table",
+            "size": "3'3½\" × 1'8\"",
+            "rect": [
+              673,
+              820,
+              50,
+              100
+            ],
+            "note": "1'5½\" from the sofa"
+          },
+          {
+            "id": "unit",
+            "k": "cabinet",
+            "label": "Crockery unit",
+            "tag": "Crockery",
+            "size": "5'3\" × 1'6\"",
+            "rect": [
+              828,
+              775,
+              45,
+              160
+            ],
+            "shutters": 3,
+            "note": "East wall next to the kitchen opening. Base 2'9\" high with drawers and shutters, an open lit niche above it, and glass cabinets (4'7\"–6'11\") lit inside. Top at about 7'0\""
+          },
+          {
+            "id": "keys",
+            "k": "zone",
+            "label": "Keys",
+            "rect": [
+              828,
+              775,
+              45,
+              25
+            ],
+            "color": "#f59e0b",
+            "part": true
+          },
+          {
+            "id": "curtains",
+            "k": "zone",
+            "label": "Full-height curtains",
+            "size": "11'0\" wide",
+            "rect": [
+              538,
+              983,
+              335,
+              18
+            ],
+            "color": "#94a3b8",
+            "note": "Ceiling-mounted double track (sheer + blackout) wall to wall in front of SLD1, ceiling to 1\" above the floor. They stack about 1'6\" on each pier, so the door opening stays clear"
+          }
+        ],
+        "dims": [
+          {
+            "from": [
+              628,
+              870
+            ],
+            "to": [
+              673,
+              870
+            ],
+            "text": "1'5½\""
+          },
+          {
+            "from": [
+              723,
+              880
+            ],
+            "to": [
+              828,
+              880
+            ],
+            "text": "3'5½\" clear"
+          }
+        ],
+        "points": [
+          {
+            "id": "M1",
+            "k": "move",
+            "sym": "elec:switch",
+            "x": 872.5,
+            "y": 972.3,
+            "wall": "e",
+            "label": "Sit-out switch board 24, F6",
+            "to": "N1",
+            "note": "Sits partly inside the curtain stack"
+          },
+          {
+            "id": "N1",
+            "k": "new",
+            "sym": "elec:switch",
+            "x": 872.5,
+            "y": 955,
+            "wall": "e",
+            "label": "Sit-out switch board",
+            "note": "About 150 mm north, in the gap between the crockery unit's end and the curtains"
+          },
+          {
+            "id": "S1",
+            "k": "light",
+            "sym": "elec:socket",
+            "x": 872.5,
+            "y": 833.7,
+            "wall": "e",
+            "label": "East wall sockets",
+            "note": "Behind the crockery unit: cut-out in its back for the router or a hot-case"
+          },
+          {
+            "id": "TV",
+            "k": "light",
+            "sym": "comm:tv",
+            "x": 872.5,
+            "y": 875.3,
+            "wall": "e",
+            "label": "TV outlet",
+            "note": "Behind the crockery unit, reachable through the same cut-out"
+          },
+          {
+            "id": "LAN",
+            "k": "light",
+            "sym": "comm:lan",
+            "x": 872.5,
+            "y": 899.8,
+            "wall": "e",
+            "label": "Data outlet",
+            "note": "Behind the unit: the router can sit inside it"
+          },
+          {
+            "id": "E1",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 537.5,
+            "y": 751.6,
+            "wall": "w",
+            "height": "about 4'0\"",
+            "label": "Living switch board 22, F5",
+            "note": "Just above the sofa's north arm, reachable from it"
+          },
+          {
+            "id": "ACS",
+            "k": "keep",
+            "sym": "ac:acsw",
+            "x": 537.5,
+            "y": 812.4,
+            "wall": "w",
+            "label": "AC5 switch",
+            "note": "20 A, high above the sofa"
+          },
+          {
+            "id": "AC5",
+            "k": "keep",
+            "sym": "ac:ac",
+            "x": 537.5,
+            "y": 852,
+            "wall": "w",
+            "height": "about 7'0\"",
+            "label": "AC5 indoor unit",
+            "note": "High above the sofa, blowing across the room"
+          },
+          {
+            "id": "S2",
+            "k": "keep",
+            "sym": "elec:socket",
+            "x": 537.5,
+            "y": 957.2,
+            "wall": "w",
+            "label": "Sockets",
+            "note": "Behind the sofa's south end: a floor lamp or charger"
+          },
+          {
+            "id": "F5",
+            "k": "keep",
+            "sym": "elec:fan",
+            "x": 705,
+            "y": 824,
+            "label": "Ceiling fan F5",
+            "note": "Over the coffee table"
+          },
+          {
+            "id": "C1",
+            "k": "keep",
+            "sym": "elec:ceiling",
+            "x": 605,
+            "y": 824,
+            "label": "Ceiling light 22",
+            "note": "West, over the sofa"
+          },
+          {
+            "id": "C2",
+            "k": "keep",
+            "sym": "elec:ceiling",
+            "x": 805,
+            "y": 824,
+            "label": "Ceiling light 22",
+            "note": "East, in front of the crockery unit"
+          },
+          {
+            "id": "SD",
+            "k": "keep",
+            "sym": "fire:smoke",
+            "x": 706.1,
+            "y": 928,
+            "label": "Smoke detector",
+            "note": "Ceiling"
+          },
+          {
+            "id": "SP",
+            "k": "keep",
+            "sym": "ff:sprinkler",
+            "x": 872.5,
+            "y": 857.1,
+            "wall": "e",
+            "label": "Sprinkler",
+            "note": "Sidewall head near the ceiling: keep the unit's top at about 7'0\", well below it"
+          },
+          {
+            "id": "BZ",
+            "k": "keep",
+            "sym": "elec:buzzer",
+            "x": 570.1,
+            "y": 711,
+            "label": "Doorbell buzzer",
+            "note": "At the dining edge"
+          }
+        ],
+        "notes": [
+          {
+            "heading": "Layout",
+            "lines": [
+              "3-seater on the west wall, facing east: the wall the AC5 and switch points are planned for. Drawn as about 7'0\" × 3'0\"; send its real size to adjust. It ends about 6\" short of the curtains.",
+              "Coffee table 3'3½\" × 1'8\", 1'5½\" from the sofa, with an optional 6'6\" × 4'7\" rug under it.",
+              "Full-height curtains on a ceiling-mounted double track (sheer + blackout), wall to wall in front of SLD1. Open, they stack on the piers either side of the door, so the 7'10½\" opening stays almost fully clear. Fix the track before the false ceiling and painting.",
+              "Crockery unit 5'3\" × 1'6\" on the east wall, next to the kitchen opening: drawers and shutters below, an open lit niche, glass cabinets lit inside above. Key drawer at the top of the north end, key hooks on its north side panel. 3'5½\" stays clear between the coffee table and the unit for the walk to the sit-out.",
+              "Vastu: sofa on the west wall facing east, heavy furniture on the west, the sit-out side kept to light curtains."
+            ]
+          },
+          {
+            "heading": "Services to check",
+            "lines": [
+              "Sit-out switch board (24 + F6) is partly inside the curtain stack: shift it about 150 mm north, between the unit and the curtains.",
+              "Living switch board (22 + F5) lands just above the sofa's north arm: fine at the usual 1.2 m.",
+              "TV, data and the socket on the east wall end up behind the unit: leave a cut-out in its back so the router or a hot-case can sit inside.",
+              "Keep the unit's top at about 7'0\", well below the sidewall sprinkler."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "dining": {
+    "room": "dining",
+    "chosen": "c",
+    "options": [
+      {
+        "id": "c",
+        "name": "Option C",
+        "title": "4-seater facing the TV · pooja unit in the alcove · wash basin vanity",
+        "roomName": "DINING",
+        "labelAt": [
+          660,
+          420
+        ],
+        "covers": [
+          "alcove"
+        ],
+        "source": "Figma: 12C · Dining — Option C: 4-seater facing the TV (crockery unit swapped for a pooja unit)",
+        "items": [
+          {
+            "id": "table",
+            "k": "table",
+            "label": "Dining table",
+            "tag": "4-seater",
+            "size": "3'7½\" × 3'7½\"",
+            "rect": [
+              620,
+              475,
+              110,
+              110
+            ],
+            "note": "Square, chairs on the west and south sides only, so every seat looks towards the TV. North and east sides open for a 5th or 6th chair"
+          },
+          {
+            "id": "ch1",
+            "k": "chair",
+            "label": "Chair",
+            "rect": [
+              580,
+              480,
+              45,
+              45
+            ],
+            "part": true
+          },
+          {
+            "id": "ch2",
+            "k": "chair",
+            "label": "Chair",
+            "rect": [
+              580,
+              535,
+              45,
+              45
+            ],
+            "part": true
+          },
+          {
+            "id": "ch3",
+            "k": "chair",
+            "label": "Chair",
+            "rect": [
+              625,
+              580,
+              45,
+              45
+            ],
+            "part": true
+          },
+          {
+            "id": "ch4",
+            "k": "chair",
+            "label": "Chair",
+            "rect": [
+              680,
+              580,
+              45,
+              45
+            ],
+            "part": true
+          },
+          {
+            "id": "pull1",
+            "k": "zone",
+            "label": "Pull-back",
+            "rect": [
+              560,
+              475,
+              20,
+              110
+            ],
+            "color": "#94a3b8",
+            "part": true
+          },
+          {
+            "id": "pull2",
+            "k": "zone",
+            "label": "Pull-back",
+            "rect": [
+              620,
+              625,
+              110,
+              20
+            ],
+            "color": "#94a3b8",
+            "part": true
+          },
+          {
+            "id": "vanity",
+            "k": "counter",
+            "label": "Wash basin vanity",
+            "tag": "Vanity",
+            "size": "3'0\" × 1'8\"",
+            "rect": [
+              414,
+              502,
+              51,
+              91.5
+            ],
+            "labelRect": [
+              451,
+              502,
+              14,
+              91.5
+            ],
+            "note": "West wall, centred on the existing tap and mirror light. Stone top at 2'9\" with a counter-top basin, drawers and shutters below"
+          },
+          {
+            "id": "basin",
+            "k": "sink",
+            "label": "Basin",
+            "rect": [
+              427,
+              536,
+              24,
+              24
+            ],
+            "part": true
+          },
+          {
+            "id": "mirror",
+            "k": "mirror",
+            "label": "Mirror",
+            "size": "2'0\" × 2'6\"",
+            "rect": [
+              414,
+              518,
+              3,
+              60
+            ],
+            "note": "Above the vanity, top at about 6'1\""
+          },
+          {
+            "id": "pooja",
+            "k": "cabinet",
+            "label": "Pooja unit",
+            "tag": "Pooja",
+            "size": "5'0\" × 1'6\"",
+            "rect": [
+              882.5,
+              500,
+              45,
+              152
+            ],
+            "note": "In the east alcove, pulled 6\" off the back wall it shares with Toilet 3. Base 2'9\" high with drawers for puja items and the platform for the idols on top; a backlit panel behind the idols and a small shelf or canopy above for lamps and books. Its front sits 4\" behind the alcove line"
+          },
+          {
+            "id": "poojagap",
+            "k": "zone",
+            "label": "Gap from the toilet wall",
+            "size": "6\" (150 mm)",
+            "rect": [
+              927.5,
+              500,
+              15,
+              152
+            ],
+            "color": "#94a3b8",
+            "note": "Air gap between the unit's back and the wall it shares with Toilet 3. Close it with a separate back panel on the unit and a top cover so nothing falls in",
+            "tag": "6\" gap",
+            "labelRect": [
+              927.5,
+              500,
+              15,
+              60
+            ]
+          },
+          {
+            "id": "poojapanel",
+            "k": "panel",
+            "label": "Backlit panel",
+            "rect": [
+              924.5,
+              500,
+              3,
+              152
+            ],
+            "part": true
+          }
+        ],
+        "dims": [
+          {
+            "from": [
+              690,
+              384
+            ],
+            "to": [
+              690,
+              475
+            ],
+            "text": "3'0\" to the sofa"
+          },
+          {
+            "from": [
+              730,
+              462
+            ],
+            "to": [
+              873,
+              462
+            ],
+            "text": "4'8½\" path"
+          },
+          {
+            "from": [
+              465,
+              640
+            ],
+            "to": [
+              560,
+              640
+            ],
+            "text": "3'1½\""
+          }
+        ],
+        "points": [
+          {
+            "id": "M1",
+            "k": "move",
+            "sym": "elec:switch",
+            "x": 413,
+            "y": 592.2,
+            "wall": "w",
+            "label": "Basin switch board 20 + sockets",
+            "to": "N1",
+            "note": "Sits right at the mirror's south edge"
+          },
+          {
+            "id": "M2",
+            "k": "move",
+            "sym": "elec:switch",
+            "x": 915.7,
+            "y": 651.5,
+            "wall": "s",
+            "label": "Alcove switch board 28 + socket",
+            "to": "N2",
+            "note": "On the alcove's side wall, where the pooja unit's side panel would hide it"
+          },
+          {
+            "id": "N1",
+            "k": "new",
+            "sym": "elec:switch",
+            "x": 413,
+            "y": 607,
+            "wall": "w",
+            "height": "about 4'0\"",
+            "label": "Basin switch board + socket",
+            "note": "About 150 mm south, clear of the mirror. One socket at about 1.2 m for a trimmer or hair dryer"
+          },
+          {
+            "id": "N2",
+            "k": "new",
+            "sym": "elec:switch",
+            "x": 872.5,
+            "y": 672,
+            "wall": "e",
+            "label": "Pooja switch board + socket",
+            "note": "On the dining's east wall just south of the alcove, facing the dining: the panel backlight and a socket for diya lights. The alcove's side walls are now covered by the unit"
+          },
+          {
+            "id": "L1",
+            "k": "light",
+            "sym": "elec:wall",
+            "x": 942.5,
+            "y": 575.3,
+            "wall": "e",
+            "label": "Wall light 28",
+            "note": "On the alcove's back wall (the toilet wall), now behind the 6\" gap: run it to the unit's backlit panel and the canopy lights"
+          },
+          {
+            "id": "E1",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 413,
+            "y": 438.9,
+            "wall": "w",
+            "label": "Dining switch board 21, F4",
+            "note": "Dining lights and fan, by the Bedroom 2 door"
+          },
+          {
+            "id": "AC4",
+            "k": "keep",
+            "sym": "ac:ac",
+            "x": 413,
+            "y": 508,
+            "wall": "w",
+            "height": "7'1\" or higher",
+            "label": "AC4 indoor unit",
+            "note": "High above the mirror. Its 20 A switch is on the same wall beside the mirror light. Keep the mirror top at 1850 and the unit's underside at 2150 or higher, or use a backlit LED mirror and skip the mirror light"
+          },
+          {
+            "id": "ML",
+            "k": "keep",
+            "sym": "elec:mirror",
+            "x": 413,
+            "y": 547.6,
+            "wall": "w",
+            "label": "Mirror light 20",
+            "note": "Above the basin"
+          },
+          {
+            "id": "WB",
+            "k": "keep",
+            "sym": "water:wb",
+            "x": 437.6,
+            "y": 550.3,
+            "label": "Wash basin",
+            "note": "Existing tap and drain: the vanity is centred on it"
+          },
+          {
+            "id": "F4",
+            "k": "keep",
+            "sym": "elec:fan",
+            "x": 705,
+            "y": 547.6,
+            "label": "Ceiling fan F4",
+            "note": "Its sweep covers the table: no hanging pendant, or pick a fan with a light kit"
+          },
+          {
+            "id": "C1",
+            "k": "keep",
+            "sym": "elec:ceiling",
+            "x": 544.4,
+            "y": 547.6,
+            "label": "Ceiling light 21",
+            "note": "West, over the chair pull-back"
+          },
+          {
+            "id": "C2",
+            "k": "keep",
+            "sym": "elec:ceiling",
+            "x": 784.4,
+            "y": 547.6,
+            "label": "Ceiling light 21",
+            "note": "East, over the path"
+          },
+          {
+            "id": "SD",
+            "k": "keep",
+            "sym": "fire:smoke",
+            "x": 726,
+            "y": 451.5,
+            "label": "Smoke detector",
+            "note": "Ceiling"
+          },
+          {
+            "id": "SP",
+            "k": "keep",
+            "sym": "ff:sprinkler",
+            "x": 413,
+            "y": 622.2,
+            "wall": "w",
+            "label": "Sprinkler",
+            "note": "Sidewall head near the ceiling: no tall storage up to the ceiling on the basin wall"
+          }
+        ],
+        "notes": [
+          {
+            "heading": "Layout",
+            "lines": [
+              "4-seater square table, 3'7½\" × 3'7½\", with 2 chairs on the west side facing east and 2 on the south side facing north. The north and east sides stay open, so every seat looks towards the TV and nobody blocks anyone's view. A 5th or 6th chair can go on the open sides for guests.",
+              "Viewing: 12'4\" to 14'0½\" from the seats to the screen, at an angle (about 45° from the west chairs, 60–65° from the south chairs). A swivel wall bracket turned about 30° towards the dining at mealtimes helps: plan the TV unit's back panel with space for it.",
+              "Clearances: 3'0\" between the table and the back of the sofa (the walkway to Bedroom 3), 4'8½\" from the table to the alcove line so the main door → kitchen path stays wide, 3'1½\" from the vanity to the west chairs pulled back.",
+              "Pooja unit in the east alcove (5'0\" × 2'3½\"): drawers below, the idol platform at 2'9\", a backlit panel behind and a shelf or canopy above. You face east while praying.",
+              "The alcove's back wall is shared with Toilet 3, so the unit stands 6\" (150 mm) off it with its own back panel instead of touching the toilet wall. Don't fix anything for the pooja into that wall, and keep the gap closed at the top.",
+              "Wash basin vanity 3'0\" × 1'8\" on the west wall, centred on the existing tap, with a 2'0\" × 2'6\" mirror above. About 3'10\" stays clear on each side."
+            ]
+          },
+          {
+            "heading": "Services to check",
+            "lines": [
+              "Basin switch board + sockets (point 20) sit at the mirror's edge: shift them about 150 mm south.",
+              "Alcove switch board + socket (point 28) would be hidden by the pooja unit: move it to the dining's east wall just south of the alcove.",
+              "Alcove wall light 28 is behind the unit: use it for the backlit panel and the canopy lights.",
+              "AC4 sits high above the mirror, with the mirror light between them: keep the mirror top at 1850 and the AC's underside at 2150 or higher.",
+              "Keep as they are: the dining lights + fan board by the Bedroom 2 door, both ceiling lights, the smoke detector and the sidewall sprinkler."
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

@@ -78,7 +78,14 @@ function fit() {
   if (!cssW || !cssH) return
   const fr = props.focus ? props.plan.rooms.find(r => r.id === props.focus) : null
   if (fr) {
-    const [rx = 0, ry = 0, rw = 0, rh = 0] = fr.rect
+    // the room plus any rooms its interior plan takes over (e.g. the dining's alcove)
+    let [rx = 0, ry = 0, rw = 0, rh = 0] = fr.rect
+    for (const cid of props.interiors[fr.id]?.covers ?? []) {
+      const [cx = 0, cy = 0, cw = 0, ch = 0] = props.plan.rooms.find(r => r.id === cid)?.rect ?? []
+      if (!cw) continue
+      const x1 = Math.max(rx + rw, cx + cw), y1 = Math.max(ry + rh, cy + ch)
+      rx = Math.min(rx, cx); ry = Math.min(ry, cy); rw = x1 - rx; rh = y1 - ry
+    }
     const m = 45 // walls and a little of the neighbouring rooms
     const padF = cssW < 640 ? 8 : PAD
     fitScale = Math.min((cssW - padF * 2) / (rw + 2 * m), (cssH - padF * 2) / (rh + 2 * m))
@@ -1609,11 +1616,13 @@ function elecTip(e: PlanElecPoint | null, cx: number, cy: number) {
 
 // ---- interior plans: your own furniture, and on the room page its clearances and switch-point changes ----
 function inInteriorRoom(x: number, y: number) {
-  for (const id of Object.keys(props.interiors)) {
-    const r = props.plan.rooms.find(o => o.id === id)
-    if (!r) continue
-    const [rx = 0, ry = 0, rw = 0, rh = 0] = r.rect
-    if (x >= rx && x <= rx + rw && y >= ry && y <= ry + rh) return true
+  for (const [id, o] of Object.entries(props.interiors)) {
+    for (const rid of [id, ...(o.covers ?? [])]) {
+      const r = props.plan.rooms.find(q => q.id === rid)
+      if (!r) continue
+      const [rx = 0, ry = 0, rw = 0, rh = 0] = r.rect
+      if (x >= rx && x <= rx + rw && y >= ry && y <= ry + rh) return true
+    }
   }
   return false
 }
