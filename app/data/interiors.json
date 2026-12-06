@@ -1607,25 +1607,26 @@
             "id": "desk",
             "k": "desk",
             "label": "Work desk",
-            "size": "5'0\" × 2'0\"",
+            "size": "6'0\" × 1'6\", 1'5\" high",
             "rect": [
-              461,
-              931.5,
-              60,
-              150
+              476,
+              901.5,
+              45,
+              180
             ],
-            "note": "Alone on the east wall, ending at the south wall. The 4'3½\" of wall north of it is free for a bookshelf, printer unit or a longer desk"
+            "note": "Alone on the east wall, flush with it: 6'0\" long × 1'6\" deep, desk top at 1'5\" high; the door swing to its north stays clear"
           },
           {
             "id": "chair",
             "k": "chair",
-            "label": "Work chair",
-            "size": "Ø550",
+            "label": "Green Soul Jupiter Echo high-back",
+            "tag": "Chair",
+            "size": "Length 115–125 cm (3'9¼\"–4'1¼\") · Breadth 51 cm (1'8\") · Depth 46 cm (1'6\")",
             "rect": [
               398,
               979,
-              55,
-              55
+              51.2,
+              51.2
             ],
             "note": "2'6\" of chair space between the bed and the desk"
           }
@@ -1648,10 +1649,10 @@
               960
             ],
             "to": [
-              461,
+              476,
               960
             ],
-            "text": "2'6\" chair space"
+            "text": "2'11¾\" bed to desk"
           },
           {
             "from": [
@@ -1771,7 +1772,7 @@
             "y": 901.1,
             "wall": "e",
             "label": "Wall light 16",
-            "note": "On the free east wall north of the desk: lights a bookshelf or printer unit. The sprinkler head is right beside it, so keep anything here well below the ceiling"
+            "note": "At the desk's new north end now the desk runs to 6'0\" — works as the desk light. The sprinkler head is right beside it, so keep anything below the ceiling here"
           },
           {
             "id": "E1",
@@ -1901,7 +1902,7 @@
               "SW corner: the last 1'6\" of the wardrobe run becomes open shelves (no shutters), and a 1'10\" × 1'6\" dresser with a mirror above it sits beside them against the south wall.",
               "You stand in the 1'10\" walkway in front of the dresser, with the bed beside you. The open shelves face the walkway, so they're reachable above the dresser top.",
               "Wardrobe from the window seat to the open shelves: 5'6½\" × 1'10\" with 4 hinged shutters of 1'4½\". The shuttered part ends where the dresser starts, so every shutter swings clear.",
-              "East wall has only the work desk (5'0\" × 2'0\"). The 4'3½\" of wall between the door swing and the desk is free for a bookshelf, printer unit or a longer desk.",
+              "East wall carries the work desk at its full 6'0\" × 2'0\" — the stretch that was free for a bookshelf, printer unit or a longer desk — with the door swing to its north staying clear.",
               "Unchanged: window seat 4'7\" × 1'10\" under W4, queen bed head south (no side tables), 1'10\" walkway, 2'6\" chair space."
             ]
           },
