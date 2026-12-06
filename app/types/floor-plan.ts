@@ -95,3 +95,55 @@ export type PlanWater = {
   source: string
   points: { k: PlanWaterKind, x: number, y: number, room: string, note?: string }[]
 }
+
+// ---- interior plans: your own furniture and the electrical changes it needs, one or more options per room ----
+export type InteriorItemKind = 'wardrobe' | 'bed' | 'headboard' | 'dresser' | 'mirror' | 'zone' | 'shelf' | 'side' | 'desk' | 'chair' | 'tv' | 'console'
+  | 'counter' | 'hob' | 'sink' | 'fridge' | 'unit' | 'appliance' | 'shelves' | 'sofa' | 'back' | 'table' | 'display' | 'panel'
+  | 'soundbar' | 'sub' | 'lamp' | 'round' | 'cabinet'
+export type InteriorItem = {
+  id: string
+  k: InteriorItemKind
+  label: string
+  size?: string // as written on the drawing, e.g. 8'1½" × 2'0"
+  rect: [number, number, number, number] // x, y, w, h in plan units (10 mm)
+  shutters?: number // wardrobe: hinged shutters, opening towards `open`
+  open?: 'n' | 's' | 'e' | 'w'
+  head?: 'n' | 's' | 'e' | 'w' // bed: which wall the head is against
+  optional?: boolean // drawn dashed
+  poly?: number[][] // non-rectangular outline (e.g. an L-shaped sofa); rect is still its bounding box
+  bays?: number // open shelving: number of bays
+  part?: boolean // drawn, but not listed on its own (a sofa back, a burner…)
+  tag?: string // shorter label drawn on the plan
+  labelRect?: [number, number, number, number] // where to centre the label, if not the item itself
+  color?: string // zones: outline colour
+  note?: string
+}
+// keep = existing point that stays · move = existing point to relocate (to → the new point) · new = new position · light = existing point put to a new use
+export type InteriorPointKind = 'keep' | 'move' | 'new' | 'light'
+export type InteriorPoint = {
+  id: string
+  k: InteriorPointKind
+  sym: string // which services-layer symbol: elec:switch, elec:socket, comm:tv, ac:ac, ac:gsw, fire:gas, ff:sprinkler, water:ks …
+  x: number
+  y: number
+  label: string
+  wall?: 'n' | 's' | 'e' | 'w'
+  height?: string // recommended mounting height
+  to?: string // move: id of the point it becomes
+  note?: string
+}
+export type InteriorDim = { from: [number, number], to: [number, number], text: string }
+export type InteriorOption = {
+  id: string
+  name: string // Option C
+  title: string // Bed head east · hinged wardrobe · …
+  roomName?: string // label drawn in the room
+  labelAt?: [number, number]
+  source?: string
+  covers?: string[] // other rooms this layout furnishes (the kitchen plan also does the utility)
+  items: InteriorItem[]
+  dims: InteriorDim[]
+  points: InteriorPoint[]
+  notes: { heading: string, lines: string[] }[]
+}
+export type RoomInterior = { room: string, chosen: string, options: InteriorOption[] }

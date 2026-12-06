@@ -2,7 +2,7 @@
 // Canvas renderer for the Flat 06 typical floor plan.
 // Plan units: 1 unit = 10 mm, origin top-left, x → east, y → south.
 
-import type { PlanAc, PlanData, PlanWater, PlanElecPoint, PlanFire, PlanFirefighting, PlanText } from '~/types/floor-plan'
+import type { InteriorItem, InteriorOption, InteriorPoint, PlanAc, PlanAcKind, PlanFireKind, PlanData, PlanWater, PlanElecPoint, PlanFire, PlanFirefighting, PlanText } from '~/types/floor-plan'
 
 const props = withDefaults(defineProps<{
   plan: PlanData
@@ -18,9 +18,14 @@ const props = withDefaults(defineProps<{
   showWater?: boolean
   showLabels?: boolean
   units?: 'ftin' | 'mm'
-}>(), { selected: null, showDims: true, showFurniture: false, showContext: true, showComm: false, showElec: false, showFire: false, showFf: false, showAc: false, showWater: false, showLabels: true, units: 'ftin' })
+  // your own furniture, by room; the architect's furniture is hidden in these rooms
+  interiors?: Record<string, InteriorOption>
+  // room page: fit to this room, and show its switch points and clearances
+  focus?: string | null
+  highlight?: string | null
+}>(), { interiors: () => ({}), focus: null, highlight: null, selected: null, showDims: true, showFurniture: false, showContext: true, showComm: false, showElec: false, showFire: false, showFf: false, showAc: false, showWater: false, showLabels: true, units: 'ftin' })
 
-const emit = defineEmits<{ select: [id: string | null] }>()
+const emit = defineEmits<{ select: [id: string | null], hot: [id: string | null] }>()
 
 const wrap = ref<HTMLDivElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -71,6 +76,18 @@ function buildPaths() {
 
 function fit() {
   if (!cssW || !cssH) return
+  const fr = props.focus ? props.plan.rooms.find(r => r.id === props.focus) : null
+  if (fr) {
+    const [rx = 0, ry = 0, rw = 0, rh = 0] = fr.rect
+    const m = 45 // walls and a little of the neighbouring rooms
+    const padF = cssW < 640 ? 8 : PAD
+    fitScale = Math.min((cssW - padF * 2) / (rw + 2 * m), (cssH - padF * 2) / (rh + 2 * m))
+    s = fitScale
+    tx = cssW / 2 - (rx + rw / 2) * s
+    ty = cssH / 2 - (ry + rh / 2) * s
+    draw()
+    return
+  }
   // the flat alone, or the flat plus what's drawn around it
   const [bx0, by0, bx1, by1] = props.showContext && props.plan.context ? props.plan.context.bounds : [0, 0, 0, 0]
   const x0 = Math.min(0, bx0), y0 = Math.min(0, by0)
@@ -317,12 +334,28 @@ function draw() {
 
   // architect's furniture
   if (props.showFurniture) {
+    ctx.save()
+    const own = Object.keys(props.interiors)
+    if (own.length) {
+      // leave out the rooms that have your own layout
+      const clip = new Path2D()
+      clip.rect(-1e5, -1e5, 2e5, 2e5)
+      for (const [id, o] of Object.entries(props.interiors)) {
+        for (const rid of [id, ...(o.covers ?? [])]) {
+          const r = props.plan.rooms.find(q => q.id === rid)
+          if (r) clip.rect(...(r.rect as [number, number, number, number]))
+        }
+      }
+      ctx.clip(clip, 'evenodd')
+    }
     ctx.strokeStyle = p.furn
     ctx.lineWidth = 0.8 * px
     ctx.stroke(paths.furn)
     ctx.fillStyle = p.furn
     ctx.fill(paths.furnFill)
+    ctx.restore()
   }
+  for (const o of Object.values(props.interiors)) drawInteriorItems(ctx, o, px, p)
 
   // doors, windows, fixtures
   ctx.strokeStyle = p.line
@@ -355,6 +388,7 @@ function draw() {
 
   // room names + sizes
   if (props.showLabels) for (const t of lay.labels) {
+    if (inInteriorRoom(t.x, t.y)) continue
     const name = isName(t.t)
     text(ctx, t, name ? p.label : p.sub, name ? 700 : 500, LABEL_SCALE)
   }
@@ -375,6 +409,17 @@ function draw() {
     ctx.restore()
   }
 
+  if (props.showLabels) for (const o of Object.values(props.interiors)) {
+    if (!o.roomName || !o.labelAt) continue
+    ctx.save()
+    ctx.font = `700 ${Math.max(13, 11 * px)}px ${FONT}`
+    ctx.fillStyle = p.label
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(o.roomName, o.labelAt[0], o.labelAt[1])
+    ctx.restore()
+  }
+
   // phone, TV, internet and intercom: conduit routes, junction box, outlets
   if (props.showComm && props.plan.comm) drawComm(ctx, px, p)
 
@@ -392,6 +437,10 @@ function draw() {
 
   // sprinklers and their mains
   if (props.showFf && props.plan.firefighting) drawFf(ctx, px, p)
+
+  // room page: clearances and the switch points the layout keeps, moves or adds
+  const fo = props.focus ? props.interiors[props.focus] : null
+  if (fo) drawInteriorMarks(ctx, fo, px, p)
 }
 
 // draw a 24 × 24 even-odd icon path centred on (x, y) at `size` plan units
@@ -787,6 +836,14 @@ function waterTip(w: WaterPoint | null, cx: number, cy: number) {
 
 // hover / tap: electrical symbols first, then fire & gas, sprinklers, ACs, plumbing
 function pointTip(cx: number, cy: number) {
+  const hit = interiorAt(cx, cy)
+  if (hit) {
+    // elecTip(null) clears the tooltip, so set the interior one last
+    for (const f of [elecTip, fireTip, ffTip, acTip, waterTip] as ((v: null, x: number, y: number) => void)[]) f(null, 0, 0)
+    interiorTip(hit, cx, cy)
+    return
+  }
+  interiorTip(null, cx, cy)
   const e = elecAt(cx, cy)
   elecTip(e, cx, cy)
   const f = e ? null : fireAt(cx, cy)
@@ -972,195 +1029,7 @@ function drawElec(ctx: CanvasRenderingContext2D, px: number, p: ReturnType<typeo
     ctx.restore()
   }
   const twin = twinShift(pts, px)
-  for (const e0 of pts) {
-    const e = twin.get(e0) ?? e0
-    const col = elecColor(e.k)
-    const r = elecR(px, e.k)
-    const { x, y } = e
-    ctx.fillStyle = col
-    ctx.strokeStyle = col
-    if (e.side && e.k !== 'tube') {
-      drawOnWall(ctx, e, r, col, px, p)
-      continue
-    }
-    switch (e.k) {
-      case 'tube': break
-      case 'ceiling': {
-        // bulb with rays
-        ctx.beginPath()
-        ctx.arc(x, y, r * 0.55, 0, Math.PI * 2)
-        ctx.fill()
-        halo(1.5)
-        ctx.strokeStyle = col
-        ctx.lineWidth = 1.6 * px
-        ctx.beginPath()
-        for (let i = 0; i < 8; i++) {
-          const a = (i * Math.PI) / 4
-          ctx.moveTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78)
-          ctx.lineTo(x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15)
-        }
-        ctx.stroke()
-        break
-      }
-      case 'wall':
-      case 'wardrobe': {
-        // ring with a dot
-        ctx.beginPath()
-        ctx.arc(x, y, r * 0.7, 0, Math.PI * 2)
-        ctx.fillStyle = p.bg
-        ctx.fill()
-        ctx.lineWidth = Math.max(2.2 * px, 1.6)
-        ctx.strokeStyle = col
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.arc(x, y, r * 0.28, 0, Math.PI * 2)
-        ctx.fillStyle = col
-        ctx.fill()
-        if (e.k === 'wardrobe') {
-          ctx.lineWidth = 1.4 * px
-          ctx.strokeRect(x - r, y - r, 2 * r, 2 * r)
-        }
-        break
-      }
-      case 'mirror':
-      case 'foot': {
-        // short bar: mirror light over a basin, foot light low on the wall
-        const w = r * 1.5
-        const h = r * (e.k === 'foot' ? 0.9 : 0.6)
-        ctx.beginPath()
-        ctx.roundRect(x - w, y - h, 2 * w, 2 * h, h * 0.5)
-        ctx.fill()
-        halo(1.5)
-        if (e.k === 'foot') {
-          ctx.fillStyle = '#fff'
-          ctx.font = `700 ${h * 1.3}px ${FONT}`
-          ctx.textAlign = 'center'
-          ctx.textBaseline = 'middle'
-          ctx.fillText('FL', x, y + h * 0.05)
-        }
-        break
-      }
-      case 'fan': {
-        const k = fanScale(px)
-        const lw = Math.max(1.8 * k, 1.3 * px)
-        ctx.save()
-        ctx.translate(x, y)
-        ctx.scale(k, k)
-        ctx.lineWidth = lw / k
-        ctx.strokeStyle = col
-        for (const a of FAN.angles) {
-          ctx.save()
-          ctx.rotate(a)
-          ctx.beginPath()
-          ctx.roundRect(FAN.root, -FAN.width / 2, FAN.tip - FAN.root, FAN.width, FAN.width * 0.3)
-          ctx.fillStyle = col + '2e'
-          ctx.fill()
-          ctx.stroke()
-          ctx.restore()
-        }
-        ctx.beginPath()
-        ctx.arc(0, 0, FAN.hub, 0, Math.PI * 2)
-        ctx.fillStyle = p.bg
-        ctx.fill()
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.arc(0, 0, FAN.hubIn, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.arc(0, 0, 2, 0, Math.PI * 2)
-        ctx.fillStyle = col
-        ctx.fill()
-        ctx.restore()
-        break
-      }
-      case 'exhaust': {
-        // wall exhaust fan: square frame, round cowl, swept blades turning, airflow arrow out
-        const S = r * 1.05
-        ctx.beginPath()
-        ctx.roundRect(x - S, y - S, 2 * S, 2 * S, S * 0.22)
-        ctx.fillStyle = p.bg
-        ctx.fill()
-        ctx.lineWidth = Math.max(S * 0.12, 1.6 * px)
-        ctx.strokeStyle = col
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.arc(x, y, S * 0.78, 0, Math.PI * 2)
-        ctx.lineWidth = Math.max(S * 0.07, 1 * px)
-        ctx.stroke()
-        // four swept blades
-        ctx.fillStyle = col
-        for (let i = 0; i < 4; i++) {
-          const a = (i * Math.PI) / 2 + Math.PI / 4
-          ctx.save()
-          ctx.translate(x, y)
-          ctx.rotate(a)
-          ctx.beginPath()
-          ctx.moveTo(S * 0.12, -S * 0.08)
-          ctx.quadraticCurveTo(S * 0.45, -S * 0.42, S * 0.7, -S * 0.12)
-          ctx.quadraticCurveTo(S * 0.5, S * 0.02, S * 0.12, S * 0.1)
-          ctx.closePath()
-          ctx.fill()
-          ctx.restore()
-        }
-        ctx.beginPath()
-        ctx.arc(x, y, S * 0.16, 0, Math.PI * 2)
-        ctx.fill()
-        halo(0.8)
-        break
-      }
-      case 'switch': {
-        // switch plate with two rockers
-        const w = r * 0.9
-        const h = r * 0.7
-        ctx.beginPath()
-        ctx.roundRect(x - w, y - h, 2 * w, 2 * h, h * 0.35)
-        ctx.fillStyle = col
-        ctx.fill()
-        halo(1.5)
-        ctx.fillStyle = '#fff'
-        ctx.fillRect(x - w * 0.6, y - h * 0.5, w * 0.45, h)
-        ctx.fillRect(x + w * 0.15, y - h * 0.5, w * 0.45, h)
-        break
-      }
-      case 'socket': {
-        const S = r * 0.95
-        ctx.beginPath()
-        ctx.roundRect(x - S, y - S, 2 * S, 2 * S, S * 0.3)
-        ctx.fill()
-        halo(1.5)
-        socketFace(ctx, x, y, S, col)
-        break
-      }
-      case 'db': {
-        ctx.beginPath()
-        ctx.roundRect(x - r * 0.85, y - r * 0.75, r * 1.7, r * 1.5, r * 0.18)
-        ctx.fillStyle = DB_FILL
-        ctx.fill()
-        ctx.lineWidth = Math.max(r * 0.09, 1.5 * px)
-        ctx.stroke()
-        dbMarks(ctx, { x, y }, r, col, px, p, r * 0.75)
-        break
-      }
-      case 'bell':
-      case 'buzzer': {
-        // bell outline: dome + rim + clapper
-        const b = r * 0.85
-        ctx.beginPath()
-        ctx.moveTo(x - b, y + b * 0.55)
-        ctx.quadraticCurveTo(x - b * 0.75, y + b * 0.3, x - b * 0.7, y - b * 0.1)
-        ctx.arc(x, y - b * 0.1, b * 0.7, Math.PI, 0)
-        ctx.quadraticCurveTo(x + b * 0.75, y + b * 0.3, x + b, y + b * 0.55)
-        ctx.closePath()
-        ctx.fill()
-        halo(1.5)
-        ctx.beginPath()
-        ctx.arc(x, y + b * 0.75, b * 0.2, 0, Math.PI * 2)
-        ctx.fillStyle = col
-        ctx.fill()
-        break
-      }
-    }
-  }
+  for (const e0 of pts) drawElecPoint(ctx, twin.get(e0) ?? e0, px, p)
   // hovered point: dashed wires to what it controls / is controlled by, rings on both ends
   if (elecHot && pts.includes(elecHot)) {
     const a = elecCentre(elecHot, px)
@@ -1230,6 +1099,201 @@ const ROT = { n: 0, s: Math.PI, w: -Math.PI / 2, e: Math.PI / 2 } as const
 const DEPTH: Partial<Record<PlanElecPoint['k'], number>> = { wall: 1.25, wardrobe: 1.25, switch: 1.1, socket: 1.9, power: 3.0, mirror: 0.6, foot: 0.9, db: 1.5, buzzer: 0.8, bell: 0.8 }
 
 // where a symbol visually sits (wall items bulge into the room from their wall point)
+// one electrical symbol (anything but a tube batten); shared by the electrical layer and the interior plans
+function drawElecPoint(ctx: CanvasRenderingContext2D, e: PlanElecPoint, px: number, p: ReturnType<typeof palette>) {
+  const halo = (w = 2) => {
+    ctx.lineWidth = w * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+  }
+  const col = elecColor(e.k)
+  const r = elecR(px, e.k)
+  const { x, y } = e
+  ctx.fillStyle = col
+  ctx.strokeStyle = col
+  if (e.side && e.k !== 'tube') {
+    drawOnWall(ctx, e, r, col, px, p)
+    return
+  }
+  switch (e.k) {
+    case 'tube': break
+    case 'ceiling': {
+      // bulb with rays
+      ctx.beginPath()
+      ctx.arc(x, y, r * 0.55, 0, Math.PI * 2)
+      ctx.fill()
+      halo(1.5)
+      ctx.strokeStyle = col
+      ctx.lineWidth = 1.6 * px
+      ctx.beginPath()
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4
+        ctx.moveTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78)
+        ctx.lineTo(x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15)
+      }
+      ctx.stroke()
+      break
+    }
+    case 'wall':
+    case 'wardrobe': {
+      // ring with a dot
+      ctx.beginPath()
+      ctx.arc(x, y, r * 0.7, 0, Math.PI * 2)
+      ctx.fillStyle = p.bg
+      ctx.fill()
+      ctx.lineWidth = Math.max(2.2 * px, 1.6)
+      ctx.strokeStyle = col
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(x, y, r * 0.28, 0, Math.PI * 2)
+      ctx.fillStyle = col
+      ctx.fill()
+      if (e.k === 'wardrobe') {
+        ctx.lineWidth = 1.4 * px
+        ctx.strokeRect(x - r, y - r, 2 * r, 2 * r)
+      }
+      break
+    }
+    case 'mirror':
+    case 'foot': {
+      // short bar: mirror light over a basin, foot light low on the wall
+      const w = r * 1.5
+      const h = r * (e.k === 'foot' ? 0.9 : 0.6)
+      ctx.beginPath()
+      ctx.roundRect(x - w, y - h, 2 * w, 2 * h, h * 0.5)
+      ctx.fill()
+      halo(1.5)
+      if (e.k === 'foot') {
+        ctx.fillStyle = '#fff'
+        ctx.font = `700 ${h * 1.3}px ${FONT}`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('FL', x, y + h * 0.05)
+      }
+      break
+    }
+    case 'fan': {
+      const k = fanScale(px)
+      const lw = Math.max(1.8 * k, 1.3 * px)
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.scale(k, k)
+      ctx.lineWidth = lw / k
+      ctx.strokeStyle = col
+      for (const a of FAN.angles) {
+        ctx.save()
+        ctx.rotate(a)
+        ctx.beginPath()
+        ctx.roundRect(FAN.root, -FAN.width / 2, FAN.tip - FAN.root, FAN.width, FAN.width * 0.3)
+        ctx.fillStyle = col + '2e'
+        ctx.fill()
+        ctx.stroke()
+        ctx.restore()
+      }
+      ctx.beginPath()
+      ctx.arc(0, 0, FAN.hub, 0, Math.PI * 2)
+      ctx.fillStyle = p.bg
+      ctx.fill()
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(0, 0, FAN.hubIn, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(0, 0, 2, 0, Math.PI * 2)
+      ctx.fillStyle = col
+      ctx.fill()
+      ctx.restore()
+      break
+    }
+    case 'exhaust': {
+      // wall exhaust fan: square frame, round cowl, swept blades turning, airflow arrow out
+      const S = r * 1.05
+      ctx.beginPath()
+      ctx.roundRect(x - S, y - S, 2 * S, 2 * S, S * 0.22)
+      ctx.fillStyle = p.bg
+      ctx.fill()
+      ctx.lineWidth = Math.max(S * 0.12, 1.6 * px)
+      ctx.strokeStyle = col
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(x, y, S * 0.78, 0, Math.PI * 2)
+      ctx.lineWidth = Math.max(S * 0.07, 1 * px)
+      ctx.stroke()
+      // four swept blades
+      ctx.fillStyle = col
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + Math.PI / 4
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(a)
+        ctx.beginPath()
+        ctx.moveTo(S * 0.12, -S * 0.08)
+        ctx.quadraticCurveTo(S * 0.45, -S * 0.42, S * 0.7, -S * 0.12)
+        ctx.quadraticCurveTo(S * 0.5, S * 0.02, S * 0.12, S * 0.1)
+        ctx.closePath()
+        ctx.fill()
+        ctx.restore()
+      }
+      ctx.beginPath()
+      ctx.arc(x, y, S * 0.16, 0, Math.PI * 2)
+      ctx.fill()
+      halo(0.8)
+      break
+    }
+    case 'switch': {
+      // switch plate with two rockers
+      const w = r * 0.9
+      const h = r * 0.7
+      ctx.beginPath()
+      ctx.roundRect(x - w, y - h, 2 * w, 2 * h, h * 0.35)
+      ctx.fillStyle = col
+      ctx.fill()
+      halo(1.5)
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(x - w * 0.6, y - h * 0.5, w * 0.45, h)
+      ctx.fillRect(x + w * 0.15, y - h * 0.5, w * 0.45, h)
+      break
+    }
+    case 'socket': {
+      const S = r * 0.95
+      ctx.beginPath()
+      ctx.roundRect(x - S, y - S, 2 * S, 2 * S, S * 0.3)
+      ctx.fill()
+      halo(1.5)
+      socketFace(ctx, x, y, S, col)
+      break
+    }
+    case 'db': {
+      ctx.beginPath()
+      ctx.roundRect(x - r * 0.85, y - r * 0.75, r * 1.7, r * 1.5, r * 0.18)
+      ctx.fillStyle = DB_FILL
+      ctx.fill()
+      ctx.lineWidth = Math.max(r * 0.09, 1.5 * px)
+      ctx.stroke()
+      dbMarks(ctx, { x, y }, r, col, px, p, r * 0.75)
+      break
+    }
+    case 'bell':
+    case 'buzzer': {
+      // bell outline: dome + rim + clapper
+      const b = r * 0.85
+      ctx.beginPath()
+      ctx.moveTo(x - b, y + b * 0.55)
+      ctx.quadraticCurveTo(x - b * 0.75, y + b * 0.3, x - b * 0.7, y - b * 0.1)
+      ctx.arc(x, y - b * 0.1, b * 0.7, Math.PI, 0)
+      ctx.quadraticCurveTo(x + b * 0.75, y + b * 0.3, x + b, y + b * 0.55)
+      ctx.closePath()
+      ctx.fill()
+      halo(1.5)
+      ctx.beginPath()
+      ctx.arc(x, y + b * 0.75, b * 0.2, 0, Math.PI * 2)
+      ctx.fillStyle = col
+      ctx.fill()
+      break
+    }
+  }
+}
+
 function elecCentre(e: PlanElecPoint, px: number) {
   if (!e.side || e.k === 'tube') return { x: e.x, y: e.y }
   const d = elecR(px, e.k) * (DEPTH[e.k] ?? 1) / 2
@@ -1543,6 +1607,530 @@ function elecTip(e: PlanElecPoint | null, cx: number, cy: number) {
   tip.value = { x: cx, y: cy, title, sub, rows }
 }
 
+// ---- interior plans: your own furniture, and on the room page its clearances and switch-point changes ----
+function inInteriorRoom(x: number, y: number) {
+  for (const id of Object.keys(props.interiors)) {
+    const r = props.plan.rooms.find(o => o.id === id)
+    if (!r) continue
+    const [rx = 0, ry = 0, rw = 0, rh = 0] = r.rect
+    if (x >= rx && x <= rx + rw && y >= ry && y <= ry + rh) return true
+  }
+  return false
+}
+
+// label + size centred in an item, rotated for tall narrow items; skipped when it doesn't fit
+function itemText(ctx: CanvasRenderingContext2D, it: InteriorItem, px: number, color: string) {
+  const [x, y, w, h] = it.rect
+  const vertical = h > w * 1.4
+  const long = vertical ? h : w
+  const short = vertical ? w : h
+  const fs = Math.max(7.5, 10 * px)
+  if (short < fs * 1.3) return
+  ctx.save()
+  ctx.translate(x + w / 2, y + h / 2)
+  if (vertical) ctx.rotate(-Math.PI / 2)
+  ctx.fillStyle = color
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `700 ${fs}px ${FONT}`
+  const name = (it.tag ?? it.label).toUpperCase()
+  if (ctx.measureText(name).width > long - 6 * px) {
+    ctx.restore()
+    return
+  }
+  if (it.size && short > fs * 2.8) {
+    ctx.font = `500 ${fs * 0.9}px ${FONT}`
+    if (ctx.measureText(it.size).width <= long - 6 * px) {
+      ctx.fillText(it.size, 0, fs * 0.65)
+      ctx.font = `700 ${fs}px ${FONT}`
+      ctx.fillText(name, 0, -fs * 0.6)
+      ctx.restore()
+      return
+    }
+    ctx.font = `700 ${fs}px ${FONT}`
+  }
+  ctx.fillText(name, 0, 0)
+  ctx.restore()
+}
+
+const ROUND_ITEMS = new Set(['chair', 'lamp', 'round'])
+const NO_LABEL = new Set(['mirror', 'tv', 'headboard', 'back', 'soundbar', 'sub', 'panel'])
+
+function drawInteriorItems(ctx: CanvasRenderingContext2D, o: InteriorOption, px: number, p: ReturnType<typeof palette>) {
+  const dark = colorMode.value === 'dark'
+  const fill = dark ? INTERIOR_FILL.dark : INTERIOR_FILL.light
+  const edge = INTERIOR_EDGE.light
+  const ink = dark ? '#f5efe6' : '#3f3426'
+  const black = dark ? '#d4d4d4' : '#262626'
+  const FILL: Record<string, string> = {
+    mirror: '#60a5fa',
+    display: dark ? 'rgba(147,197,253,.35)' : 'rgba(147,197,253,.55)',
+    fridge: dark ? '#1e3a5f' : '#dbeafe',
+    appliance: dark ? '#334155' : '#e2e8f0',
+    sink: dark ? '#3f4a5a' : '#e5e7eb',
+    hob: dark ? '#0a0a0a' : '#262626',
+    tv: black, soundbar: black, sub: black,
+    headboard: edge, back: edge, panel: edge,
+    lamp: dark ? '#6b5a3e' : '#e8d3ad',
+    zone: 'transparent', chair: 'transparent', round: 'transparent',
+  }
+  ctx.save()
+  ctx.lineJoin = 'round'
+  for (const it of o.items) {
+    const [x, y, w, h] = it.rect
+    const dashed = it.optional || it.k === 'zone' || it.k === 'chair'
+    ctx.setLineDash(dashed ? [4 * px, 3 * px] : [])
+    ctx.lineWidth = Math.max(px, 0.6)
+    ctx.strokeStyle = it.k === 'zone' ? (it.color ?? '#60a5fa') : it.k === 'display' ? '#60a5fa' : edge
+    ctx.beginPath()
+    if (it.poly) {
+      it.poly.forEach(([px0, py0], i) => (i ? ctx.lineTo(px0!, py0!) : ctx.moveTo(px0!, py0!)))
+      ctx.closePath()
+    }
+    else if (ROUND_ITEMS.has(it.k)) ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)
+    else ctx.roundRect(x, y, w, h, Math.min(2, w / 4, h / 4))
+    ctx.fillStyle = FILL[it.k] ?? fill
+    ctx.globalAlpha = it.optional ? 0.55 : 1
+    ctx.fill()
+    ctx.globalAlpha = 1
+    ctx.stroke()
+    ctx.setLineDash([])
+
+    // doors / shutters along the long side, with dashed swings on the opening side
+    if (it.shutters) {
+      const n = it.shutters
+      const alongX = w >= h
+      const sw = (alongX ? w : h) / n
+      ctx.strokeStyle = it.k === 'display' ? '#60a5fa' : edge
+      ctx.beginPath()
+      for (let i = 1; i < n; i++) {
+        if (alongX) {
+          ctx.moveTo(x + i * sw, y)
+          ctx.lineTo(x + i * sw, y + h)
+        }
+        else {
+          ctx.moveTo(x, y + i * sw)
+          ctx.lineTo(x + w, y + i * sw)
+        }
+      }
+      ctx.stroke()
+      if (it.open) {
+        ctx.setLineDash([3 * px, 3 * px])
+        ctx.strokeStyle = p.thin
+        ctx.beginPath()
+        for (let i = 0; i < n; i++) {
+          if (it.open === 's' || it.open === 'n') {
+            const hx = x + i * sw
+            const hy = it.open === 's' ? y + h : y
+            const d = it.open === 's' ? 1 : -1
+            ctx.moveTo(hx, hy)
+            ctx.lineTo(hx, hy + d * sw)
+            ctx.moveTo(hx + sw, hy)
+            ctx.arc(hx, hy, sw, 0, d * Math.PI / 2, d < 0)
+          }
+          else {
+            const hy = y + i * sw
+            const hx = it.open === 'e' ? x + w : x
+            const d = it.open === 'e' ? 1 : -1
+            ctx.moveTo(hx, hy)
+            ctx.lineTo(hx + d * sw, hy)
+            ctx.moveTo(hx, hy + sw)
+            ctx.arc(hx, hy, sw, Math.PI / 2, d > 0 ? 0 : Math.PI, d < 0)
+          }
+        }
+        ctx.stroke()
+        ctx.setLineDash([])
+      }
+    }
+
+    // open shelf bays
+    if (it.bays) {
+      ctx.strokeStyle = edge
+      ctx.beginPath()
+      const alongX = w >= h
+      for (let i = 1; i < it.bays; i++) {
+        if (alongX) {
+          ctx.moveTo(x + (i * w) / it.bays, y)
+          ctx.lineTo(x + (i * w) / it.bays, y + h)
+        }
+        else {
+          ctx.moveTo(x, y + (i * h) / it.bays)
+          ctx.lineTo(x + w, y + (i * h) / it.bays)
+        }
+      }
+      ctx.stroke()
+    }
+
+    if (it.k === 'hob') {
+      // four burners
+      ctx.strokeStyle = dark ? '#a3a3a3' : '#d4d4d4'
+      ctx.lineWidth = 1.2 * px
+      const br = Math.min(w, h) * 0.13
+      for (const [fx, fy] of [[0.28, 0.25], [0.72, 0.25], [0.28, 0.75], [0.72, 0.75]] as const) {
+        ctx.beginPath()
+        ctx.arc(x + w * fx, y + h * fy, br, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+    }
+    if (it.k === 'sink') {
+      // bowl on one side, drainboard on the other
+      const vertical = h > w
+      ctx.beginPath()
+      if (vertical) ctx.roundRect(x + w * 0.12, y + h * 0.08, w * 0.76, h * 0.48, 3)
+      else ctx.roundRect(x + w * 0.06, y + h * 0.12, w * 0.5, h * 0.76, 3)
+      ctx.fillStyle = dark ? '#64748b' : '#ffffff'
+      ctx.fill()
+      ctx.strokeStyle = edge
+      ctx.stroke()
+    }
+    if (it.k === 'lamp') {
+      ctx.beginPath()
+      ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.12, 0, Math.PI * 2)
+      ctx.fillStyle = edge
+      ctx.fill()
+    }
+
+    if (it.k === 'bed' && it.head) {
+      // two pillows at the head, and the duvet fold near the foot
+      ctx.strokeStyle = edge
+      ctx.fillStyle = dark ? '#5b5043' : '#faf6ef'
+      const horiz = it.head === 'e' || it.head === 'w'
+      const L = horiz ? w : h
+      const S = horiz ? h : w
+      const m = S * 0.065
+      const pl = Math.min(30, L * 0.16)
+      const ps = (S - 3 * m) / 2
+      for (let i = 0; i < 2; i++) {
+        const off = m + i * (ps + m)
+        ctx.beginPath()
+        if (it.head === 'e') ctx.roundRect(x + w - m * 0.8 - pl, y + off, pl, ps, 3)
+        else if (it.head === 'w') ctx.roundRect(x + m * 0.8, y + off, pl, ps, 3)
+        else if (it.head === 'n') ctx.roundRect(x + off, y + m * 0.8, ps, pl, 3)
+        else ctx.roundRect(x + off, y + h - m * 0.8 - pl, ps, pl, 3)
+        ctx.fill()
+        ctx.stroke()
+      }
+      const fold = L * 0.3
+      ctx.beginPath()
+      if (it.head === 'e') {
+        ctx.moveTo(x + fold, y)
+        ctx.lineTo(x + fold, y + h)
+      }
+      else if (it.head === 'w') {
+        ctx.moveTo(x + w - fold, y)
+        ctx.lineTo(x + w - fold, y + h)
+      }
+      else if (it.head === 'n') {
+        ctx.moveTo(x, y + h - fold)
+        ctx.lineTo(x + w, y + h - fold)
+      }
+      else {
+        ctx.moveTo(x, y + fold)
+        ctx.lineTo(x + w, y + fold)
+      }
+      ctx.stroke()
+    }
+
+    if (it.id === props.highlight) {
+      ctx.strokeStyle = p.selEdge
+      ctx.lineWidth = 2.5 * px
+      ctx.beginPath()
+      if (it.poly) {
+        it.poly.forEach(([px0, py0], i) => (i ? ctx.lineTo(px0!, py0!) : ctx.moveTo(px0!, py0!)))
+        ctx.closePath()
+      }
+      else if (ROUND_ITEMS.has(it.k)) ctx.ellipse(x + w / 2, y + h / 2, w / 2 + 2 * px, h / 2 + 2 * px, 0, 0, Math.PI * 2)
+      else ctx.rect(x - 2 * px, y - 2 * px, w + 4 * px, h + 4 * px)
+      ctx.stroke()
+    }
+    if (!NO_LABEL.has(it.k) && !it.part) {
+      const lab = it.labelRect ? { ...it, rect: it.labelRect } : it
+      itemText(ctx, lab, px, it.k === 'zone' ? (it.color ?? '#3b82f6') : it.k === 'hob' ? '#e5e5e5' : ink)
+    }
+  }
+  ctx.restore()
+}
+
+// ---- interior points: the same symbols the services layers use, with a small status badge ----
+const commTileR = (px: number) => Math.min(Math.max(14, 12 * px), 22 * px)
+function symParts(sym: string) {
+  const [set = 'elec', k = 'switch'] = sym.split(':')
+  return { set, k }
+}
+
+// size and centre of a symbol, as the layers place it (wall-mounted ones sit in the room, back on the wall)
+function symGeom(pt: InteriorPoint, px: number) {
+  const { set, k } = symParts(pt.sym)
+  const side = pt.wall
+  if (set === 'elec' || (set === 'ac' && (k === 'acsw' || k === 'gsw'))) {
+    const ek = (set === 'ac' ? 'switch' : k) as PlanElecPoint['k']
+    const e = { k: ek, x: pt.x, y: pt.y, side, room: '' } as PlanElecPoint
+    const c = ek === 'tube' && side ? { x: pt.x + INTO[side][0] * 6, y: pt.y + INTO[side][1] * 6 } : elecCentre(e, px)
+    // drawn sizes differ by kind: socket plates (and the 16 A label) are about twice a switch plate
+    const k2 = set === 'ac' ? 0.55 : ek === 'socket' || ek === 'power' ? 1.15 : ek === 'db' ? 0.9 : 0.6
+    return { ...c, r: elecR(px, ek) * k2 }
+  }
+  const r = set === 'comm' ? commTileR(px) : set === 'ac' ? acR(px) : set === 'ff' ? ffR(px) : set === 'water' ? waterR(px)
+    : FIRE_KINDS[k as PlanFireKind]?.group === 'alarm' ? Math.min(Math.max(15, 12 * px), 20 * px) : Math.min(Math.max(9, 9 * px), 15 * px)
+  const [nx, ny] = side ? INTO[side] : [0, 0]
+  return { x: pt.x + nx * r, y: pt.y + ny * r, r }
+}
+
+// the services layers size symbols for the whole flat; zoomed into one room they'd balloon, so the room page
+// scales each one about its wall point to a steady on-screen size
+const SYM_PX = 10
+function symView(pt: InteriorPoint, px: number) {
+  let f = 1
+  for (let i = 0; i < 3; i++) {
+    const g = symGeom(pt, px / f)
+    f = Math.min(1, f * SYM_PX / (g.r * f / px))
+  }
+  const g = symGeom(pt, px / f)
+  return { x: pt.x + (g.x - pt.x) * f, y: pt.y + (g.y - pt.y) * f, r: g.r * f, f }
+}
+
+function drawSymbolScaled(ctx: CanvasRenderingContext2D, pt: InteriorPoint, px: number, p: ReturnType<typeof palette>, f: number) {
+  ctx.save()
+  ctx.translate(pt.x, pt.y)
+  ctx.scale(f, f)
+  ctx.translate(-pt.x, -pt.y)
+  drawSymbol(ctx, pt, px / f, p)
+  ctx.restore()
+}
+
+function drawSymbol(ctx: CanvasRenderingContext2D, pt: InteriorPoint, px: number, p: ReturnType<typeof palette>) {
+  const { set, k } = symParts(pt.sym)
+  const side = pt.wall
+  ctx.save()
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  if (set === 'elec' && k !== 'tube') {
+    drawElecPoint(ctx, { k: k as PlanElecPoint['k'], x: pt.x, y: pt.y, side, room: '' } as PlanElecPoint, px, p)
+  }
+  else if (set === 'elec' && k === 'tube') {
+    // a short batten on the wall
+    const g = symGeom(pt, px)
+    const along = side === 'n' || side === 's'
+    const L = 40, t = Math.min(Math.max(9, 7 * px), 14 * px)
+    ctx.beginPath()
+    if (along) ctx.roundRect(pt.x - L / 2, side === 'n' ? pt.y : pt.y - t, L, t, t * 0.25)
+    else ctx.roundRect(side === 'w' ? pt.x : pt.x - t, pt.y - L / 2, t, L, t * 0.25)
+    ctx.fillStyle = elecColor('tube')
+    ctx.fill()
+    ctx.lineWidth = 1.2 * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+    void g
+  }
+  else if (set === 'ac' && (k === 'acsw' || k === 'gsw')) {
+    const e = { k: 'switch', x: pt.x, y: pt.y, side, room: '' } as PlanElecPoint
+    drawOnWall(ctx, e, elecR(px, 'switch'), AC_KINDS[k as PlanAcKind].color, px, p)
+  }
+  else {
+    const g = symGeom(pt, px)
+    const kinds: Record<string, { color: string }> = set === 'comm' ? COMM_KINDS : set === 'ac' ? AC_KINDS : set === 'ff' ? FF_KINDS : set === 'water' ? WATER_KINDS : FIRE_KINDS
+    const icons: Record<string, string> = set === 'comm' ? COMM_ICON : set === 'ac' ? AC_ICON : set === 'ff' ? FF_ICON : set === 'water' ? WATER_ICON : FIRE_ICON
+    const round = (set === 'fire' && (k === 'smoke' || k === 'heat')) || (set === 'water' && k === 'ft')
+    ctx.beginPath()
+    if (round) ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2)
+    else ctx.roundRect(g.x - g.r, g.y - g.r, 2 * g.r, 2 * g.r, g.r * 0.35)
+    ctx.fillStyle = set === 'comm' && k === 'junction' ? '#334155' : (kinds[k]?.color ?? '#64748b')
+    ctx.fill()
+    ctx.lineWidth = 2 * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+    if (icons[k]) glyph(ctx, icons[k], g.x, g.y, g.r * 1.3, '#fff')
+  }
+  ctx.restore()
+}
+
+function drawBadge(ctx: CanvasRenderingContext2D, k: InteriorPoint['k'], x: number, y: number, r: number, px: number, p: ReturnType<typeof palette>) {
+  if (k === 'keep') return
+  const col = POINT_KINDS[k].color
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fillStyle = col
+  ctx.fill()
+  ctx.lineWidth = 1.5 * px
+  ctx.strokeStyle = p.bg
+  ctx.stroke()
+  ctx.strokeStyle = '#fff'
+  ctx.lineWidth = Math.max(1.4 * px, r * 0.28)
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  const a = r * 0.45
+  if (k === 'move') {
+    ctx.moveTo(x - a, y - a); ctx.lineTo(x + a, y + a)
+    ctx.moveTo(x + a, y - a); ctx.lineTo(x - a, y + a)
+  }
+  else if (k === 'new') {
+    ctx.moveTo(x - a * 1.2, y); ctx.lineTo(x + a * 1.2, y)
+    ctx.moveTo(x, y - a * 1.2); ctx.lineTo(x, y + a * 1.2)
+  }
+  else {
+    // reuse: a turning arrow
+    ctx.arc(x, y, a * 1.05, -Math.PI * 0.15, Math.PI * 1.35)
+    ctx.stroke()
+    ctx.beginPath()
+    const ex = x + Math.cos(-Math.PI * 0.15) * a * 1.05
+    const ey = y + Math.sin(-Math.PI * 0.15) * a * 1.05
+    ctx.moveTo(ex - a * 0.7, ey - a * 0.1)
+    ctx.lineTo(ex, ey)
+    ctx.lineTo(ex + a * 0.1, ey - a * 0.75)
+  }
+  ctx.stroke()
+  ctx.restore()
+}
+
+function drawInteriorMarks(ctx: CanvasRenderingContext2D, o: InteriorOption, px: number, p: ReturnType<typeof palette>) {
+  const red = '#ef4444'
+  ctx.save()
+  // clearance dimensions
+  ctx.strokeStyle = red
+  ctx.fillStyle = red
+  ctx.lineWidth = Math.max(px, 0.6)
+  const fs = Math.max(7, 9.5 * px)
+  for (const d of o.dims) {
+    const [x1, y1] = d.from
+    const [x2, y2] = d.to
+    const vertical = Math.abs(x2 - x1) < Math.abs(y2 - y1)
+    const t = 3.5 * px + 1.5
+    ctx.beginPath()
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x2, y2)
+    if (vertical) {
+      ctx.moveTo(x1 - t, y1); ctx.lineTo(x1 + t, y1)
+      ctx.moveTo(x2 - t, y2); ctx.lineTo(x2 + t, y2)
+    }
+    else {
+      ctx.moveTo(x1, y1 - t); ctx.lineTo(x1, y1 + t)
+      ctx.moveTo(x2, y2 - t); ctx.lineTo(x2, y2 + t)
+    }
+    ctx.stroke()
+    ctx.save()
+    ctx.font = `600 ${fs}px ${FONT}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'bottom'
+    ctx.translate((x1 + x2) / 2, (y1 + y2) / 2)
+    if (vertical) ctx.rotate(-Math.PI / 2)
+    const tw = ctx.measureText(d.text).width
+    ctx.fillStyle = colorMode.value === 'dark' ? 'rgba(23,23,23,.75)' : 'rgba(255,255,255,.8)'
+    ctx.fillRect(-tw / 2 - 2 * px, -fs - 2 * px, tw + 4 * px, fs + 1.5 * px)
+    ctx.fillStyle = red
+    ctx.fillText(d.text, 0, -1.5 * px)
+    ctx.restore()
+  }
+
+  // moves: dashed arrows from the old symbol to its new position
+  const geo = new Map(o.points.map(pt => [pt.id, symView(pt, px)]))
+  ctx.setLineDash([4 * px, 3 * px])
+  ctx.lineWidth = 1.3 * px
+  for (const pt of o.points) {
+    if (pt.k !== 'move' || !pt.to) continue
+    const a0 = geo.get(pt.id)!
+    const b0 = geo.get(pt.to)
+    if (!b0) continue
+    const a = Math.atan2(b0.y - a0.y, b0.x - a0.x)
+    const ex = b0.x - Math.cos(a) * b0.r * 1.25
+    const ey = b0.y - Math.sin(a) * b0.r * 1.25
+    ctx.beginPath()
+    ctx.moveTo(a0.x + Math.cos(a) * a0.r * 1.25, a0.y + Math.sin(a) * a0.r * 1.25)
+    ctx.lineTo(ex, ey)
+    ctx.stroke()
+    ctx.setLineDash([])
+    const hl = 5 * px
+    ctx.beginPath()
+    ctx.moveTo(ex, ey)
+    ctx.lineTo(ex - Math.cos(a - 0.45) * hl, ey - Math.sin(a - 0.45) * hl)
+    ctx.lineTo(ex - Math.cos(a + 0.45) * hl, ey - Math.sin(a + 0.45) * hl)
+    ctx.closePath()
+    ctx.fill()
+    ctx.setLineDash([4 * px, 3 * px])
+  }
+  ctx.setLineDash([])
+
+  // symbols: points being moved away are faded, so the eye goes to where things end up
+  for (const pt of o.points) {
+    const g = geo.get(pt.id)!
+    if (pt.id === props.highlight) {
+      ctx.beginPath()
+      ctx.arc(g.x, g.y, g.r * 2, 0, Math.PI * 2)
+      ctx.fillStyle = p.selEdge + '40'
+      ctx.fill()
+    }
+    ctx.globalAlpha = pt.k === 'move' ? 0.5 : 1
+    drawSymbolScaled(ctx, pt, px, p, g.f)
+    ctx.globalAlpha = 1
+  }
+  // badges and tags last, so nothing covers them
+  const br = 4.5 * px
+  for (const pt of o.points) {
+    const g = geo.get(pt.id)!
+    drawBadge(ctx, pt.k, g.x + g.r * 0.85, g.y - g.r * 0.85, br, px, p)
+    const [nx, ny] = pt.wall ? INTO[pt.wall] : [0, 1]
+    const d = g.r + 8 * px
+    ctx.font = `700 ${8.5 * px}px ${FONT}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = 3 * px
+    ctx.strokeStyle = p.bg
+    ctx.strokeText(pt.id, g.x + nx * d, g.y + ny * d)
+    ctx.fillStyle = POINT_KINDS[pt.k].color
+    ctx.fillText(pt.id, g.x + nx * d, g.y + ny * d)
+  }
+  ctx.restore()
+}
+
+let interiorHot: string | null = null
+type InteriorHit = { item?: InteriorItem, point?: InteriorPoint }
+
+function interiorAt(cx: number, cy: number): InteriorHit | null {
+  const x = (cx - tx) / s
+  const y = (cy - ty) / s
+  const px = 1 / s
+  const fo = props.focus ? props.interiors[props.focus] : null
+  if (fo) {
+    let best: { p: InteriorPoint, d: number } | null = null
+    for (const pt of fo.points) {
+      const g = symView(pt, px)
+      const d = Math.hypot(g.x - x, g.y - y)
+      if (d < Math.max(g.r * 1.3, 8 * px) && (!best || d < best.d)) best = { p: pt, d }
+    }
+    if (best) return { point: best.p }
+  }
+  if (!props.showFurniture && !props.focus) return null
+  // smallest item under the pointer, so the chair wins over the floor zone around it
+  let hit: InteriorItem | null = null
+  for (const o of Object.values(props.interiors)) {
+    for (const it of o.items) {
+      const [ix, iy, iw, ih] = it.rect
+      if (x < ix || x > ix + iw || y < iy || y > iy + ih) continue
+      if (!hit || iw * ih < hit.rect[2] * hit.rect[3]) hit = it
+    }
+  }
+  return hit ? { item: hit } : null
+}
+
+function interiorTip(h: InteriorHit | null, cx: number, cy: number) {
+  const id = h?.item?.id ?? h?.point?.id ?? null
+  if (id !== interiorHot) {
+    interiorHot = id
+    emit('hot', id)
+  }
+  if (!h) return
+  if (h.point) {
+    const pt = h.point
+    const k = POINT_KINDS[pt.k]
+    const to = pt.to ? ` → ${pt.to}` : ''
+    const bits = [pt.note, pt.height ? `Height ${pt.height}` : ''].filter(Boolean).join(' · ')
+    tip.value = { x: cx, y: cy, title: `${pt.id} · ${pt.label}${to}`, sub: bits || k.hint, rows: [{ label: k.label, color: k.color }] }
+    return
+  }
+  const it = h.item!
+  tip.value = { x: cx, y: cy, title: `${it.label}${it.size ? ' · ' + it.size : ''}`, sub: it.note ?? (it.optional ? 'Optional' : ''), rows: [] }
+}
+
 function resize() {
   const w = wrap.value
   const c = canvas.value
@@ -1587,7 +2175,7 @@ function onMove(e: PointerEvent) {
   const pt = local(e)
   if (!pointers.has(e.pointerId)) {
     if (e.pointerType === 'mouse') pointTip(pt.x, pt.y)
-    const h = roomAt(pt.x, pt.y)
+    const h = props.focus ? null : roomAt(pt.x, pt.y)
     if (h !== hover.value) {
       hover.value = h
       draw()
@@ -1610,6 +2198,7 @@ function onMove(e: PointerEvent) {
   ffTip(null, 0, 0)
   acTip(null, 0, 0)
   waterTip(null, 0, 0)
+  interiorTip(null, 0, 0)
   tx += pt.x - last.x
   ty += pt.y - last.y
   last = pt
@@ -1672,6 +2261,7 @@ function onLeave() {
   ffTip(null, 0, 0)
   acTip(null, 0, 0)
   waterTip(null, 0, 0)
+  interiorTip(null, 0, 0)
   if (hover.value) {
     hover.value = null
     draw()
@@ -1686,6 +2276,7 @@ function onWheel(e: WheelEvent) {
   ffTip(null, 0, 0)
   acTip(null, 0, 0)
   waterTip(null, 0, 0)
+  interiorTip(null, 0, 0)
   zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, pt.x, pt.y)
 }
 
@@ -1710,13 +2301,15 @@ onMounted(() => {
 onBeforeUnmount(() => ro?.disconnect())
 
 watch(() => [props.selected, props.showDims, props.showLabels, props.showComm, props.showElec, props.showFire, props.showFf, props.showAc, props.showWater, props.showFurniture, props.units, colorMode.value], draw)
-watch(() => props.showContext, fit)
+watch(() => [props.showContext, props.focus], fit)
+watch(() => [props.interiors, props.highlight], draw)
 watch(() => [props.showElec, props.showFire, props.showFf, props.showAc, props.showWater], () => {
   elecTip(null, 0, 0)
   fireTip(null, 0, 0)
   ffTip(null, 0, 0)
   acTip(null, 0, 0)
   waterTip(null, 0, 0)
+  interiorTip(null, 0, 0)
 })
 </script>
 

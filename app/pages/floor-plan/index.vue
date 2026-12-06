@@ -21,6 +21,10 @@ const showFf = ref(false)
 const showAc = ref(false)
 const showWater = ref(false)
 const showFurniture = ref(false)
+// furniture: your own layout where a room has one, the architect's everywhere else
+const furnitureMine = ref(true)
+const ownInteriors = chosenInteriors()
+const interiors = computed(() => (showFurniture.value && furnitureMine.value ? ownInteriors : {}))
 const showContext = ref(true)
 const units = ref<'ftin' | 'mm'>('ftin')
 const view = ref<{ zoomIn: () => void, zoomOut: () => void, fit: () => void, reveal: (id: string, bottomInset: number) => void } | null>(null)
@@ -45,7 +49,7 @@ const services = [
 const planOptions = [
   { label: 'Dimensions', on: showDims },
   { label: 'Room names', on: showLabels },
-  { label: 'Architect\'s furniture', on: showFurniture },
+  { label: 'Furniture', on: showFurniture },
   { label: 'Corridor & neighbours', on: showContext },
 ] as const
 const servicesOn = computed(() => services.filter(s => s.on.value).length)
@@ -221,6 +225,7 @@ const area = computed(() => {
           :show-ac="showAc"
           :show-water="showWater"
           :show-furniture="showFurniture"
+          :interiors="interiors"
           :show-context="showContext"
           :units="units"
           @select="selected = $event"
@@ -301,6 +306,14 @@ const area = computed(() => {
                   mm
                 </UButton>
               </span>
+              <span v-if="o.label === 'Furniture' && showFurniture" class="inline-flex rounded-md border border-default p-0.5" role="group" aria-label="Whose furniture">
+                <UButton size="xs" :color="furnitureMine ? 'primary' : 'neutral'" :variant="furnitureMine ? 'solid' : 'ghost'" :aria-pressed="furnitureMine" @click="furnitureMine = true">
+                  Mine
+                </UButton>
+                <UButton size="xs" :color="!furnitureMine ? 'primary' : 'neutral'" :variant="!furnitureMine ? 'solid' : 'ghost'" :aria-pressed="!furnitureMine" @click="furnitureMine = false">
+                  Architect
+                </UButton>
+              </span>
               <USwitch v-model="o.on.value" size="sm" />
             </label>
           </li>
@@ -330,6 +343,17 @@ const area = computed(() => {
             <dt class="text-muted">Area</dt>
             <dd class="tabular-num">≈ {{ area }}</dd>
           </dl>
+          <div v-if="ownInteriors[room.id]" class="mt-3 rounded-md bg-elevated p-2.5">
+            <p class="text-xs text-muted">
+              Your interior plan · {{ ownInteriors[room.id]!.name }}
+            </p>
+            <p class="text-sm text-highlighted">
+              {{ ownInteriors[room.id]!.title }}
+            </p>
+            <UButton :to="`/floor-plan/${room.id}`" size="sm" class="mt-2" trailing-icon="i-ph-arrow-right">
+              Open room plan
+            </UButton>
+          </div>
           <div v-if="roomElec.length" class="mt-4">
             <h3 class="text-sm font-semibold text-highlighted mb-2">Lights, fans &amp; sockets</h3>
             <ul class="space-y-1.5 text-sm">

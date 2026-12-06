@@ -1,0 +1,1305 @@
+{
+  "bedroom-3": {
+    "room": "bedroom-3",
+    "chosen": "c",
+    "options": [
+      {
+        "id": "c",
+        "name": "Option C",
+        "title": "Bed head east · hinged wardrobe · dressing corner · study desk",
+        "roomName": "MASTER BEDROOM",
+        "labelAt": [
+          1060,
+          128
+        ],
+        "source": "Figma: 05 · Bedroom 3 as Master — bed head east",
+        "items": [
+          {
+            "id": "dresser",
+            "k": "dresser",
+            "label": "Dresser",
+            "size": "2'0\" × 1'6\"",
+            "rect": [
+              889,
+              32.5,
+              60,
+              45
+            ],
+            "note": "In the NW corner, with a wall mirror above it"
+          },
+          {
+            "id": "mirror",
+            "k": "mirror",
+            "label": "Mirror",
+            "size": "600 wide",
+            "rect": [
+              891,
+              32.5,
+              56,
+              3
+            ],
+            "note": "On the north wall above the dresser"
+          },
+          {
+            "id": "dressing",
+            "k": "zone",
+            "label": "Dressing area",
+            "rect": [
+              889,
+              77.5,
+              60,
+              70
+            ],
+            "note": "Standing space in front of the dresser"
+          },
+          {
+            "id": "wardrobe",
+            "k": "wardrobe",
+            "label": "Wardrobe",
+            "size": "8'1½\" × 2'0\"",
+            "rect": [
+              949,
+              32.5,
+              247.5,
+              60
+            ],
+            "shutters": 5,
+            "open": "s",
+            "note": "5 hinged shutters, 1'7½\" each, on the rest of the north wall"
+          },
+          {
+            "id": "headboard",
+            "k": "headboard",
+            "label": "Headboard",
+            "size": "4\" deep",
+            "rect": [
+              1186.5,
+              162.5,
+              10,
+              193
+            ],
+            "note": "Covers about 2'3\" of the window: keep it below the sill"
+          },
+          {
+            "id": "bed",
+            "k": "bed",
+            "label": "King bed",
+            "size": "6'0\" × 6'6\"",
+            "rect": [
+              988.5,
+              167.5,
+              198,
+              183
+            ],
+            "head": "e",
+            "note": "Head on the east wall, 2'6\" from the wardrobe"
+          },
+          {
+            "id": "shelf",
+            "k": "shelf",
+            "label": "Floating shelf",
+            "size": "10\" × 1'0\"",
+            "rect": [
+              1166.5,
+              142.5,
+              30,
+              25
+            ],
+            "note": "North bedside, sized so the last wardrobe shutter swings past it"
+          },
+          {
+            "id": "side",
+            "k": "side",
+            "label": "Side table",
+            "size": "1'6\" × 1'6\"",
+            "rect": [
+              1151.5,
+              350.5,
+              45,
+              45
+            ],
+            "note": "South bedside"
+          },
+          {
+            "id": "desk",
+            "k": "desk",
+            "label": "Study desk",
+            "size": "5'0\" × 1'6\"",
+            "rect": [
+              1046.5,
+              438,
+              150,
+              45
+            ],
+            "note": "On the south wall, 2'10½\" clear of the bed. The side table sits in front of its east end: use that end for storage or a printer"
+          },
+          {
+            "id": "chair",
+            "k": "chair",
+            "label": "Chair",
+            "rect": [
+              1068,
+              392,
+              42,
+              42
+            ]
+          },
+          {
+            "id": "console",
+            "k": "console",
+            "label": "TV console",
+            "size": "1'0\" × 5'0\"",
+            "rect": [
+              889,
+              184,
+              30,
+              150
+            ],
+            "optional": true,
+            "note": "Optional, wall-hung"
+          },
+          {
+            "id": "tv",
+            "k": "tv",
+            "label": "55\" TV",
+            "size": "about 4'0\" wide",
+            "rect": [
+              889,
+              197.5,
+              5,
+              123
+            ],
+            "note": "On the west wall, centred on the bed"
+          }
+        ],
+        "dims": [
+          {
+            "from": [
+              1125,
+              92.5
+            ],
+            "to": [
+              1125,
+              167.5
+            ],
+            "text": "2'6\" walkway"
+          },
+          {
+            "from": [
+              1030,
+              350.5
+            ],
+            "to": [
+              1030,
+              438
+            ],
+            "text": "2'10½\" bed to desk"
+          },
+          {
+            "from": [
+              889,
+              179.5
+            ],
+            "to": [
+              988.5,
+              179.5
+            ],
+            "text": "3'3\" to TV wall"
+          },
+          {
+            "from": [
+              919,
+              365.5
+            ],
+            "to": [
+              988.5,
+              365.5
+            ],
+            "text": "2'3\" with console"
+          }
+        ],
+        "points": [
+          {
+            "id": "E1",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 889,
+            "y": 361.4,
+            "wall": "w",
+            "label": "Entry switch board",
+            "note": "Room lights and fan F8, next to the door, 10'9½\" from the north wall. End the TV unit at least 4\" before it."
+          },
+          {
+            "id": "E6",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 1061.1,
+            "y": 483,
+            "wall": "s",
+            "height": "about 3'3\"",
+            "label": "Toilet light & exhaust board",
+            "note": "4'5\" from the east wall, above the study desk (desk top is 2'6\")"
+          },
+          {
+            "id": "G3",
+            "k": "keep",
+            "sym": "ac:gsw",
+            "x": 1088,
+            "y": 483,
+            "wall": "s",
+            "height": "about 3'3\"",
+            "label": "Geyser G3 switch",
+            "note": "Above the study desk. Use the desk-end boards for desk power and a study light."
+          },
+          {
+            "id": "AC6",
+            "k": "keep",
+            "sym": "ac:ac",
+            "x": 1043.5,
+            "y": 483,
+            "wall": "s",
+            "height": "about 7'0\"",
+            "label": "AC6 indoor unit",
+            "note": "High on the south wall, above the desk"
+          },
+          {
+            "id": "E8",
+            "k": "keep",
+            "sym": "ac:acsw",
+            "x": 1003.5,
+            "y": 483,
+            "wall": "s",
+            "height": "about 7'0\"",
+            "label": "AC6 switch",
+            "note": "20 A, stays high on the south wall"
+          },
+          {
+            "id": "SP",
+            "k": "keep",
+            "sym": "ff:sprinkler",
+            "x": 889,
+            "y": 300,
+            "wall": "w",
+            "label": "Wall sprinkler",
+            "note": "High on the TV wall: keep any TV panel below it, don't box it in"
+          },
+          {
+            "id": "E2",
+            "k": "move",
+            "sym": "elec:switch",
+            "x": 889,
+            "y": 157.9,
+            "wall": "w",
+            "to": "N1",
+            "label": "Board 34 (west wall)",
+            "note": "4'1\" from the north wall"
+          },
+          {
+            "id": "E3",
+            "k": "move",
+            "sym": "elec:switch",
+            "x": 1157.1,
+            "y": 32.5,
+            "wall": "n",
+            "to": "N2",
+            "label": "Board 35 (north wall)",
+            "note": "Would be behind the wardrobe"
+          },
+          {
+            "id": "E4",
+            "k": "move",
+            "sym": "elec:socket",
+            "x": 1196.5,
+            "y": 189.4,
+            "wall": "e",
+            "to": "N2",
+            "label": "Sockets (east wall)",
+            "note": "Would be behind the headboard, 5'2\" from the north wall"
+          },
+          {
+            "id": "E5",
+            "k": "move",
+            "sym": "comm:tv",
+            "x": 1196.5,
+            "y": 227.9,
+            "wall": "e",
+            "to": "N4",
+            "label": "TV outlet (east wall)",
+            "note": "Would be behind the headboard"
+          },
+          {
+            "id": "E5b",
+            "k": "move",
+            "sym": "comm:lan",
+            "x": 1196.5,
+            "y": 252.4,
+            "wall": "e",
+            "to": "N4",
+            "label": "Data outlet (east wall)",
+            "note": "Would be behind the headboard"
+          },
+          {
+            "id": "N1",
+            "k": "new",
+            "sym": "elec:socket",
+            "x": 889,
+            "y": 62,
+            "wall": "w",
+            "height": "about 3'6\"",
+            "label": "Dresser board",
+            "note": "Hair-dryer socket and mirror light"
+          },
+          {
+            "id": "N2",
+            "k": "new",
+            "sym": "elec:switch",
+            "x": 1196.5,
+            "y": 150,
+            "wall": "e",
+            "height": "about 2'6\"",
+            "label": "North bedside board",
+            "note": "3'10½\" from the north wall, above the shelf: 2-way room light, fan, reading light, 2 × 6 A sockets and USB"
+          },
+          {
+            "id": "N3",
+            "k": "new",
+            "sym": "elec:switch",
+            "x": 1180,
+            "y": 340,
+            "label": "South bedside board",
+            "note": "Built into the headboard's south end (the east wall there is window), fed through a floor chase from the south wall: 2-way room light, reading light, 6 A socket and USB"
+          },
+          {
+            "id": "N4",
+            "k": "new",
+            "sym": "comm:tv",
+            "x": 889,
+            "y": 236,
+            "wall": "w",
+            "height": "about 3'6\"",
+            "label": "TV board",
+            "note": "Behind the TV: TV, data and an HDMI conduit, 2 × 6 A sockets, plus a low point for the console"
+          },
+          {
+            "id": "L1",
+            "k": "light",
+            "sym": "elec:tube",
+            "x": 889,
+            "y": 268.4,
+            "wall": "w",
+            "label": "Tube light 32 → TV back-light"
+          },
+          {
+            "id": "L2",
+            "k": "light",
+            "sym": "elec:wall",
+            "x": 1196.5,
+            "y": 268.4,
+            "wall": "e",
+            "label": "Wall light 33 → headboard reading lights"
+          },
+          {
+            "id": "L3",
+            "k": "light",
+            "sym": "elec:wall",
+            "x": 1115.5,
+            "y": 32.5,
+            "wall": "n",
+            "label": "Wall light 35 → light inside the wardrobe"
+          },
+          {
+            "id": "L4",
+            "k": "light",
+            "sym": "elec:wardrobe",
+            "x": 972.8,
+            "y": 32.5,
+            "wall": "n",
+            "label": "Wardrobe light point → light inside the wardrobe"
+          }
+        ],
+        "notes": [
+          {
+            "heading": "Layout",
+            "lines": [
+              "King bed 6'0\" × 6'6\", head on the east wall, 2'6\" from the wardrobe. That leaves room to open the 1'7½\" hinged shutters and stand in front of them.",
+              "North side of the bed: 10\" × 1'0\" floating shelf on the east wall, sized so the last wardrobe shutter swings past it. South side: 1'6\" × 1'6\" side table.",
+              "Dressing corner (NW): 2'0\" × 1'6\" dresser with a wall mirror above it. Wardrobe on the rest of the north wall: 8'1½\" × 2'0\", 5 hinged shutters.",
+              "Study (SE): 5'0\" × 1'6\" desk on the south wall, 2'10½\" clear of the bed, with room to pull the chair out.",
+              "TV on the west wall, centred on the bed: 3'3\" from the bed foot, or 2'3\" with an optional 1'0\" deep console."
+            ]
+          },
+          {
+            "heading": "Services to check",
+            "lines": [
+              "Bed-head switches and reading lights move from the west wall to the east wall (above the shelf and the side table). TV + data move from the east wall to the west wall.",
+              "The headboard covers about 2'3\" of the window; keep it below the sill.",
+              "Heights are recommendations; the MEP drawings don't give them. Positions are from your MEP drawings, ±4\"."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "kitchen": {
+    "room": "kitchen",
+    "chosen": "a",
+    "options": [
+      {
+        "id": "a",
+        "name": "Option A",
+        "title": "L-shape · east + south counters · fridge and tall pantry on the north wall",
+        "roomName": "KITCHEN",
+        "labelAt": [
+          970,
+          840
+        ],
+        "source": "Figma: 09A · Kitchen — Option A: L-shape",
+        "covers": [
+          "utility"
+        ],
+        "items": [
+          {
+            "id": "east",
+            "k": "counter",
+            "label": "East counter",
+            "tag": "Counter",
+            "size": "8'9\" × 2'0\"",
+            "rect": [
+              1136.5,
+              668,
+              60,
+              266
+            ],
+            "note": "Hob in the middle, where the gas and chimney points are; prep counter to its south",
+            "labelRect": [
+              1136.5,
+              668,
+              60,
+              89.5
+            ]
+          },
+          {
+            "id": "south",
+            "k": "counter",
+            "label": "South counter",
+            "tag": "Counter",
+            "size": "4'7\" × 2'0\"",
+            "rect": [
+              997,
+              874,
+              139.5,
+              60
+            ],
+            "labelRect": [
+              1103,
+              874,
+              33.5,
+              60
+            ],
+            "note": "By window KW2, on the existing plumbing"
+          },
+          {
+            "id": "chimney",
+            "k": "zone",
+            "label": "Chimney above the hob",
+            "rect": [
+              1136.5,
+              757.5,
+              60,
+              85
+            ],
+            "color": "#a8a29e",
+            "part": true
+          },
+          {
+            "id": "hob",
+            "k": "hob",
+            "label": "Hob",
+            "size": "750 wide",
+            "rect": [
+              1141.5,
+              762.5,
+              50,
+              75
+            ],
+            "note": "Fixed by the gas outlet and the chimney sleeve on the east wall; chimney above"
+          },
+          {
+            "id": "sink",
+            "k": "sink",
+            "label": "Sink + drainboard",
+            "size": "900 × 450",
+            "rect": [
+              1013,
+              884,
+              90,
+              45
+            ],
+            "note": "Architect's position: confirm the plumbing on site"
+          },
+          {
+            "id": "fridge",
+            "k": "fridge",
+            "label": "Double-door fridge",
+            "tag": "Fridge",
+            "size": "3'0\" × 2'6\"",
+            "rect": [
+              990,
+              668,
+              90,
+              75
+            ],
+            "note": "On the north wall, on its existing power point"
+          },
+          {
+            "id": "pantry",
+            "k": "unit",
+            "label": "Tall pantry",
+            "tag": "Pantry",
+            "size": "1'10\" × 2'0\"",
+            "rect": [
+              1080,
+              668,
+              56.5,
+              60
+            ],
+            "note": "Beside the fridge, up to the east counter"
+          },
+          {
+            "id": "storage",
+            "k": "shelves",
+            "label": "Shallow storage wall",
+            "tag": "8\" storage",
+            "size": "5'5½\" × 8\"",
+            "rect": [
+              889,
+              767.5,
+              20,
+              166.5
+            ],
+            "bays": 6,
+            "note": "West wall, flush with the utility door jamb, about 7'0\" high and surface-mounted (the living room's TV wall is behind it). Spices, jars, oils, glasses and mugs, plates on edge, foil, boards and trays"
+          },
+          {
+            "id": "dw",
+            "k": "appliance",
+            "label": "Dishwasher",
+            "tag": "DW",
+            "size": "600 × 600",
+            "rect": [
+              1136.5,
+              952,
+              60,
+              60
+            ],
+            "note": "Utility, east wall, on its point. Wall cabinets above"
+          },
+          {
+            "id": "wm",
+            "k": "appliance",
+            "label": "Washing machine",
+            "tag": "WM",
+            "size": "600 × 600",
+            "rect": [
+              1136.5,
+              1016,
+              60,
+              60
+            ],
+            "note": "Utility, east wall, on its point. Wall cabinets above"
+          }
+        ],
+        "dims": [
+          {
+            "from": [
+              1050,
+              743
+            ],
+            "to": [
+              1050,
+              874
+            ],
+            "text": "4'3½\" fridge to sink counter"
+          },
+          {
+            "from": [
+              909,
+              812
+            ],
+            "to": [
+              1136.5,
+              812
+            ],
+            "text": "7'5½\" open floor"
+          }
+        ],
+        "points": [
+          {
+            "id": "HB",
+            "k": "keep",
+            "sym": "fire:hob",
+            "x": 1195,
+            "y": 841,
+            "label": "Hob gas outlet",
+            "note": "Gas line from the utility, under window KW2 to the hob"
+          },
+          {
+            "id": "IG",
+            "k": "keep",
+            "sym": "elec:socket",
+            "x": 1196.5,
+            "y": 782.4,
+            "wall": "e",
+            "label": "Hob igniter socket"
+          },
+          {
+            "id": "CH",
+            "k": "keep",
+            "sym": "elec:socket",
+            "x": 1196.5,
+            "y": 815.7,
+            "wall": "e",
+            "label": "Chimney socket",
+            "note": "High, above the hob"
+          },
+          {
+            "id": "CS",
+            "k": "new",
+            "sym": "elec:exhaust",
+            "x": 1196.5,
+            "y": 894,
+            "wall": "e",
+            "label": "Chimney exhaust sleeve",
+            "note": "150 mm sleeve through the east wall for the chimney duct"
+          },
+          {
+            "id": "GD",
+            "k": "keep",
+            "sym": "fire:gas",
+            "x": 1196.5,
+            "y": 868,
+            "wall": "e",
+            "label": "Gas leak detector",
+            "note": "300 mm above the platform, with a 6 A socket below"
+          },
+          {
+            "id": "P7",
+            "k": "keep",
+            "sym": "elec:power",
+            "x": 1034,
+            "y": 668,
+            "wall": "n",
+            "label": "Fridge socket"
+          },
+          {
+            "id": "P5",
+            "k": "keep",
+            "sym": "elec:power",
+            "x": 1196.5,
+            "y": 700.8,
+            "wall": "e",
+            "label": "Mixer / oven sockets",
+            "note": "Twin socket above the counter's north end"
+          },
+          {
+            "id": "P3",
+            "k": "keep",
+            "sym": "elec:power",
+            "x": 1178.3,
+            "y": 934,
+            "wall": "s",
+            "label": "Induction / grinder sockets",
+            "note": "Twin socket above the prep counter"
+          },
+          {
+            "id": "RO",
+            "k": "keep",
+            "sym": "water:aqp",
+            "x": 1061,
+            "y": 907,
+            "label": "Water purifier point",
+            "note": "Beside the sink; its socket is on the south wall"
+          },
+          {
+            "id": "KS",
+            "k": "keep",
+            "sym": "water:ks",
+            "x": 1036,
+            "y": 906,
+            "label": "Sink water + drain"
+          },
+          {
+            "id": "HD",
+            "k": "keep",
+            "sym": "fire:heat",
+            "x": 965.3,
+            "y": 806.2,
+            "label": "Heat detector",
+            "note": "Ceiling: heat, not smoke, so cooking doesn't set it off"
+          },
+          {
+            "id": "P1",
+            "k": "keep",
+            "sym": "elec:power",
+            "x": 1196.5,
+            "y": 989,
+            "wall": "e",
+            "label": "Dishwasher socket"
+          },
+          {
+            "id": "P2",
+            "k": "keep",
+            "sym": "elec:power",
+            "x": 1196.5,
+            "y": 1033.8,
+            "wall": "e",
+            "label": "Washing machine socket"
+          },
+          {
+            "id": "GM",
+            "k": "keep",
+            "sym": "fire:meter",
+            "x": 1030,
+            "y": 951,
+            "label": "Gas meter + regulator",
+            "note": "Utility, 5'5\" high. Keep the wall under window KW2 clear: the gas line runs along it"
+          }
+        ],
+        "notes": [
+          {
+            "heading": "Layout",
+            "lines": [
+              "Counters on the east wall (8'9\") and south wall (4'7\"), 2'0\" deep. Hob on the east wall where the gas and chimney points are; sink on the south wall by window KW2, on the existing plumbing.",
+              "Double-door fridge (3'0\" × 2'6\") on the north wall, on its existing power point, with a 1'10\" tall pantry beside it up to the east counter.",
+              "Work triangle fridge–sink–hob about 17 ft in total: compact and efficient. 4'3½\" between the fridge and the sink counter; the west half of the kitchen stays open towards the dining.",
+              "Utility: dishwasher and washing machine on the east wall on their points, wall cabinets above them. The wall under window KW2 stays clear because the gas line runs along it."
+            ]
+          },
+          {
+            "heading": "West wall: 8\" deep storage",
+            "lines": [
+              "5'5½\" long, about 7\" usable inside. Keep it about 7'0\" high so the wall sprinkler above stays clear, and surface-mount it (the living room's TV wall is on the other side).",
+              "Top shelves (6'0\"–7'0\"): spare jars of dry stock, occasional-use items, extra glasses.",
+              "Eye level (4'0\"–6'0\"): spice jars, tea / coffee / sugar canisters, oils, sauces, pickles — one row, labels facing out.",
+              "Middle (3'0\"–4'0\"): glasses and mugs in a single row; plates stood on edge in a plate rack.",
+              "Lower (1'0\"–3'0\"): chopping boards, trays and baking sheets on edge, foil / cling-film rolls, cereal and snack boxes.",
+              "Doesn't fit: dinner plates laid flat, the masala dabba, pressure cookers, kadais, large containers — keep these in the counter drawers."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "drawing": {
+    "room": "drawing",
+    "chosen": "d",
+    "options": [
+      {
+        "id": "d",
+        "name": "Option D",
+        "title": "L-sofa · one continuous TV + glass-display wall unit on the east wall",
+        "roomName": "DRAWING ROOM",
+        "labelAt": [
+          705,
+          112
+        ],
+        "source": "Figma: 11D · Drawing room — Option D: TV + glass display unit",
+        "items": [
+          {
+            "id": "sofa",
+            "k": "sofa",
+            "label": "L-shaped sofa",
+            "tag": "L-sofa",
+            "size": "7'10½\" × 5'7\"",
+            "rect": [
+              537.5,
+              144,
+              170,
+              240
+            ],
+            "labelRect": [
+              552.5,
+              144,
+              75,
+              150
+            ],
+            "poly": [
+              [
+                537.5,
+                144
+              ],
+              [
+                627.5,
+                144
+              ],
+              [
+                627.5,
+                294
+              ],
+              [
+                707.5,
+                294
+              ],
+              [
+                707.5,
+                384
+              ],
+              [
+                537.5,
+                384
+              ]
+            ],
+            "note": "West wall with a south return, its back to the dining"
+          },
+          {
+            "id": "sofaback1",
+            "k": "back",
+            "label": "Sofa back",
+            "rect": [
+              537.5,
+              144,
+              15,
+              240
+            ],
+            "part": true
+          },
+          {
+            "id": "sofaback2",
+            "k": "back",
+            "label": "Sofa back",
+            "rect": [
+              537.5,
+              369,
+              170,
+              15
+            ],
+            "part": true
+          },
+          {
+            "id": "coffee",
+            "k": "table",
+            "label": "Coffee table",
+            "tag": "Coffee",
+            "size": "1000 × 600",
+            "rect": [
+              672.5,
+              150,
+              60,
+              100
+            ]
+          },
+          {
+            "id": "entry",
+            "k": "zone",
+            "label": "Entry — keep clear",
+            "rect": [
+              737,
+              32.5,
+              135.5,
+              92.5
+            ],
+            "color": "#f59e0b",
+            "note": "Main door swing"
+          },
+          {
+            "id": "unit",
+            "k": "unit",
+            "label": "TV + display wall unit",
+            "tag": "TV unit",
+            "size": "8'2½\" × 1'4\"",
+            "rect": [
+              832.5,
+              135,
+              40,
+              205
+            ],
+            "note": "One continuous unit: 6'6½\" TV section, glass display at the south end, fluted back panel, floating base 8\" off the floor, top line at 7'0\""
+          },
+          {
+            "id": "display",
+            "k": "display",
+            "label": "Glass display",
+            "size": "1'6\" wide",
+            "rect": [
+              832.5,
+              340,
+              40,
+              45
+            ],
+            "shutters": 1,
+            "open": "w",
+            "note": "Part of the wall unit: one glass shutter, glass shelves, LED strips"
+          },
+          {
+            "id": "panel",
+            "k": "panel",
+            "label": "Fluted back panel",
+            "rect": [
+              869.5,
+              135,
+              3,
+              250
+            ],
+            "part": true
+          },
+          {
+            "id": "tv",
+            "k": "tv",
+            "label": "LG 55\" OLED",
+            "size": "1228 × 708 × 46",
+            "rect": [
+              865,
+              173.6,
+              4.6,
+              122.8
+            ],
+            "note": "Wall-mounted, centre at 3'5½\" (eye level seated), 7'9\" from the sofa"
+          },
+          {
+            "id": "soundbar",
+            "k": "soundbar",
+            "label": "Samsung HW-Q600C soundbar",
+            "size": "1030 × 57 × 105",
+            "rect": [
+              853,
+              183.5,
+              10.5,
+              103
+            ],
+            "note": "On the console, centred under the TV. Keep the space above it open: up-firing speakers"
+          },
+          {
+            "id": "sub",
+            "k": "sub",
+            "label": "Subwoofer",
+            "size": "184 × 343 × 295",
+            "rect": [
+              836.5,
+              138,
+              29.5,
+              18.4
+            ],
+            "note": "In an open niche (no shutter) at the north end of the base"
+          },
+          {
+            "id": "lamp",
+            "k": "lamp",
+            "label": "Crosscut floor lamp",
+            "size": "Ø40 cm shade · 145 cm",
+            "rect": [
+              537.5,
+              32.5,
+              40,
+              40
+            ],
+            "note": "North-west corner, plugged into the west-wall socket"
+          },
+          {
+            "id": "robotzone",
+            "k": "zone",
+            "label": "Robot dock clearance",
+            "rect": [
+              548.5,
+              73,
+              150,
+              71
+            ],
+            "color": "#10b981",
+            "part": true
+          },
+          {
+            "id": "robot",
+            "k": "round",
+            "label": "Robot vacuum + dock",
+            "tag": "Robot",
+            "size": "Ø325 mm",
+            "rect": [
+              548.5,
+              88.75,
+              32.5,
+              32.5
+            ],
+            "note": "Deebot Y1 Pro: dock on the west wall about 720 mm from the window wall, on the existing socket, 1.5 m clear in front"
+          },
+          {
+            "id": "shoe",
+            "k": "cabinet",
+            "label": "Shoe cabinet (corridor)",
+            "tag": "Shoe cabinet",
+            "size": "5'0\" × 1'2\"",
+            "rect": [
+              577.5,
+              -22.5,
+              150,
+              35
+            ],
+            "shutters": 4,
+            "note": "In the common corridor under the drawing-room window, max 3'0\" high. Check your society's rules first"
+          }
+        ],
+        "dims": [
+          {
+            "from": [
+              627.5,
+              287.5
+            ],
+            "to": [
+              864.5,
+              287.5
+            ],
+            "text": "7'9\" viewing distance"
+          },
+          {
+            "from": [
+              627.5,
+              262
+            ],
+            "to": [
+              672.5,
+              262
+            ],
+            "text": "1'5½\""
+          },
+          {
+            "from": [
+              742.5,
+              262
+            ],
+            "to": [
+              832.5,
+              262
+            ],
+            "text": "2'11½\" path"
+          },
+          {
+            "from": [
+              707.5,
+              362
+            ],
+            "to": [
+              832.5,
+              362
+            ],
+            "text": "4'1\" to display"
+          },
+          {
+            "from": [
+              565,
+              -185.5
+            ],
+            "to": [
+              565,
+              -22.5
+            ],
+            "text": "5'4\" corridor clear"
+          }
+        ],
+        "points": [
+          {
+            "id": "T1",
+            "k": "move",
+            "sym": "comm:tv",
+            "x": 872.5,
+            "y": 176.2,
+            "wall": "e",
+            "to": "N1",
+            "label": "TV outlet",
+            "note": "At the TV's north edge, over the subwoofer niche"
+          },
+          {
+            "id": "T2",
+            "k": "move",
+            "sym": "comm:lan",
+            "x": 872.5,
+            "y": 152.1,
+            "wall": "e",
+            "to": "N1",
+            "label": "LAN outlet"
+          },
+          {
+            "id": "N1",
+            "k": "new",
+            "sym": "comm:tv",
+            "x": 872.5,
+            "y": 228,
+            "wall": "e",
+            "height": "about 3'6\"",
+            "label": "TV + LAN behind the TV",
+            "note": "About 600 mm south, behind the TV's centre (or low, inside the unit, behind a cable cut-out). Add the HDMI (eARC) conduit and a soundbar socket"
+          },
+          {
+            "id": "N2",
+            "k": "new",
+            "sym": "elec:socket",
+            "x": 872.5,
+            "y": 140,
+            "wall": "e",
+            "height": "about 1'0\"",
+            "label": "Subwoofer niche socket",
+            "note": "Inside the open niche at the north end of the base"
+          },
+          {
+            "id": "N3",
+            "k": "new",
+            "sym": "elec:wall",
+            "x": 872.5,
+            "y": 372,
+            "wall": "e",
+            "label": "LED feed for display + back panel"
+          },
+          {
+            "id": "WL",
+            "k": "move",
+            "sym": "elec:wall",
+            "x": 872.5,
+            "y": 205,
+            "wall": "e",
+            "label": "12 W wall light",
+            "note": "Right behind the TV: drop it, or move it to the ends of the unit"
+          },
+          {
+            "id": "TW",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 872.5,
+            "y": 260,
+            "wall": "e",
+            "label": "TV-wall power points ×3",
+            "note": "Fall behind the TV: stay as they are"
+          },
+          {
+            "id": "SP",
+            "k": "keep",
+            "sym": "ff:sprinkler",
+            "x": 872.5,
+            "y": 192,
+            "wall": "e",
+            "label": "Wall sprinkler",
+            "note": "High on the TV wall (about 7'1\"): the fluted panel must stop below it and not box it in. Don't drill near the sprinkler pipe"
+          },
+          {
+            "id": "IC",
+            "k": "move",
+            "sym": "comm:int",
+            "x": 537.5,
+            "y": 354,
+            "wall": "w",
+            "to": "N4",
+            "label": "Intercom",
+            "note": "Ends up behind the sofa's corner, out of reach"
+          },
+          {
+            "id": "N4",
+            "k": "new",
+            "sym": "comm:int",
+            "x": 712,
+            "y": 32.5,
+            "wall": "n",
+            "height": "about 4'7\" (1.4 m)",
+            "label": "Intercom by the main door",
+            "note": "On the short wall between the window and the door, beside the switch board, so you can see a visitor and open the door"
+          },
+          {
+            "id": "PH",
+            "k": "keep",
+            "sym": "comm:tel",
+            "x": 537.5,
+            "y": 378,
+            "wall": "w",
+            "label": "Phone point",
+            "note": "Can stay or be dropped"
+          },
+          {
+            "id": "CJB",
+            "k": "keep",
+            "sym": "comm:junction",
+            "x": 537.5,
+            "y": 115,
+            "wall": "w",
+            "label": "Communication junction box",
+            "note": "Behind the robot dock: height not given — check on site; slide the dock out to open it"
+          },
+          {
+            "id": "S1",
+            "k": "keep",
+            "sym": "elec:socket",
+            "x": 537.5,
+            "y": 71,
+            "wall": "w",
+            "label": "West-wall socket",
+            "note": "Floor lamp and robot dock plug in here"
+          },
+          {
+            "id": "S2",
+            "k": "keep",
+            "sym": "elec:socket",
+            "x": 537.5,
+            "y": 322.2,
+            "wall": "w",
+            "label": "Socket behind the sofa",
+            "note": "Optional: raise it to just above the sofa back (about 850 mm) for a charging point"
+          },
+          {
+            "id": "AC1",
+            "k": "keep",
+            "sym": "ac:ac",
+            "x": 537.5,
+            "y": 178,
+            "wall": "w",
+            "height": "about 7'0\"",
+            "label": "AC1 indoor unit",
+            "note": "High above the sofa"
+          },
+          {
+            "id": "SB",
+            "k": "keep",
+            "sym": "elec:switch",
+            "x": 726.5,
+            "y": 32.5,
+            "wall": "n",
+            "label": "Switch board by the door"
+          },
+          {
+            "id": "DB",
+            "k": "keep",
+            "sym": "elec:db",
+            "x": 872.5,
+            "y": 81.1,
+            "wall": "e",
+            "label": "Distribution board"
+          }
+        ],
+        "notes": [
+          {
+            "heading": "Layout",
+            "lines": [
+              "One continuous wall unit on the east wall, 8'2½\" × 1'4\": a 6'6½\" TV section at the north end (TV centred in it), glass display at the south end, same depth and finish, a continuous fluted back panel, one floating base and one top line (7'0\").",
+              "Base: 1'4\" deep, 1'4\" high, floating 8\" above the floor — drawers under the TV, closed cabinet under the display. Glass display 1'6\" wide with one glass shutter, glass shelves and LED strips.",
+              "LG 55\" OLED centred in the TV section with its centre at 3'5½\": eye level when seated, 7'9\" from the sofa (ideal for 55\").",
+              "Soundbar on the console top, centred under the TV with a 1½\" gap below the screen. Keep the space above it open — its up-firing speakers bounce sound off the ceiling.",
+              "2'11½\" path past the TV; 4'1\" from the sofa's return to the display."
+            ]
+          },
+          {
+            "heading": "Corner, robot and shoes",
+            "lines": [
+              "Crosscut floor lamp in the north-west corner, plugged into the west-wall socket.",
+              "Robot vacuum dock on the west wall between the lamp and the sofa, on the existing socket, with more than 1.5 m clear in front. It stands in front of the communication junction box: check the box's height on site.",
+              "Shoe cabinet in the common corridor: 5'0\" × 1'2\", under the drawing-room window left of the main door, max 3'0\" high. The corridor keeps 5'4\" clear. Don't use the wall right of the door — the fire extinguishers are there. Check your society's rules; if not allowed, a 1'2\" deep cabinet fits inside along the north wall under the window."
+            ]
+          },
+          {
+            "heading": "Services to check",
+            "lines": [
+              "Shift the TV + LAN outlets about 600 mm south, behind the TV's centre, at about 1.1 m (or low inside the unit).",
+              "The 12 W wall light falls right behind the TV: drop it, or move it to the unit's ends. LED strips in the fluted panel do the same job without glare.",
+              "Move the intercom from behind the sofa corner to beside the main door at about 1.4 m.",
+              "Keep: the 3 power points on the TV wall, the DB and the switch board by the door, the west-wall socket (robot dock), the junction box, AC1 above the sofa, the ceiling fan over the coffee table.",
+              "Careful: the wall sprinkler high on the TV wall and its pipe near the ceiling. The fluted panel must stop below the sprinkler head; don't drill near the pipe."
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
