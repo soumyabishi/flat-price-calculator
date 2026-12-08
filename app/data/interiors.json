@@ -1207,7 +1207,7 @@
               35
             ],
             "shutters": 4,
-            "note": "In the common corridor under the drawing-room window, max 3'0\" high. Check your society's rules first"
+            "note": "In the common corridor under the drawing-room window, max 2'9\" high — that's the window sill level, so anything over it sits inside the window"
           }
         ],
         "dims": [
@@ -2705,9 +2705,7 @@
           660,
           420
         ],
-        "covers": [
-          "alcove"
-        ],
+        "covers": [],
         "source": "Figma: 12C · Dining — Option C: 4-seater facing the TV (crockery unit swapped for a pooja unit)",
         "items": [
           {
@@ -2842,53 +2840,6 @@
               60
             ],
             "note": "Above the vanity, top at about 6'1\""
-          },
-          {
-            "id": "pooja",
-            "k": "cabinet",
-            "label": "Pooja unit",
-            "tag": "Pooja",
-            "size": "5'0\" × 1'6\"",
-            "rect": [
-              882.5,
-              500,
-              45,
-              152
-            ],
-            "note": "In the east alcove, pulled 6\" off the back wall it shares with Toilet 3. Base 2'9\" high with drawers for puja items and the platform for the idols on top; a backlit panel behind the idols and a small shelf or canopy above for lamps and books. Its front sits 4\" behind the alcove line"
-          },
-          {
-            "id": "poojagap",
-            "k": "zone",
-            "label": "Gap from the toilet wall",
-            "size": "6\" (150 mm)",
-            "rect": [
-              927.5,
-              500,
-              15,
-              152
-            ],
-            "color": "#94a3b8",
-            "note": "Air gap between the unit's back and the wall it shares with Toilet 3. Close it with a separate back panel on the unit and a top cover so nothing falls in",
-            "tag": "6\" gap",
-            "labelRect": [
-              927.5,
-              500,
-              15,
-              60
-            ]
-          },
-          {
-            "id": "poojapanel",
-            "k": "panel",
-            "label": "Backlit panel",
-            "rect": [
-              924.5,
-              500,
-              3,
-              152
-            ],
-            "part": true
           }
         ],
         "dims": [
@@ -2939,17 +2890,6 @@
             "note": "Sits right at the mirror's south edge"
           },
           {
-            "id": "M2",
-            "k": "move",
-            "sym": "elec:switch",
-            "x": 915.7,
-            "y": 651.5,
-            "wall": "s",
-            "label": "Alcove switch board 28 + socket",
-            "to": "N2",
-            "note": "On the alcove's side wall, where the pooja unit's side panel would hide it"
-          },
-          {
             "id": "N1",
             "k": "new",
             "sym": "elec:switch",
@@ -2959,26 +2899,6 @@
             "height": "about 4'0\"",
             "label": "Basin switch board + socket",
             "note": "About 150 mm south, clear of the mirror. One socket at about 1.2 m for a trimmer or hair dryer"
-          },
-          {
-            "id": "N2",
-            "k": "new",
-            "sym": "elec:switch",
-            "x": 872.5,
-            "y": 672,
-            "wall": "e",
-            "label": "Pooja switch board + socket",
-            "note": "On the dining's east wall just south of the alcove, facing the dining: the panel backlight and a socket for diya lights. The alcove's side walls are now covered by the unit"
-          },
-          {
-            "id": "L1",
-            "k": "light",
-            "sym": "elec:wall",
-            "x": 942.5,
-            "y": 575.3,
-            "wall": "e",
-            "label": "Wall light 28",
-            "note": "On the alcove's back wall (the toilet wall), now behind the 6\" gap: run it to the unit's backlit panel and the canopy lights"
           },
           {
             "id": "E1",
@@ -3083,10 +3003,144 @@
             "heading": "Services to check",
             "lines": [
               "Basin switch board + sockets (point 20) sit at the mirror's edge: shift them about 150 mm south.",
-              "Alcove switch board + socket (point 28) would be hidden by the pooja unit: move it to the dining's east wall just south of the alcove.",
-              "Alcove wall light 28 is behind the unit: use it for the backlit panel and the canopy lights.",
-              "AC4 sits high above the mirror, with the mirror light between them: keep the mirror top at 1850 and the AC's underside at 2150 or higher.",
-              "Keep as they are: the dining lights + fan board by the Bedroom 2 door, both ceiling lights, the smoke detector and the sidewall sprinkler."
+              "Alcove switch board 28 and the pooja wiring: handled in the Pooja room's wiring note — the unit now has its own plan."
+            ]
+          },
+          {
+            "heading": "Pooja unit wiring",
+            "lines": [
+              "The unit's power and the backlight live behind the 6\" air-gap: L1 (wall light 28) feeds the backlight, switch/socket N2 on the dining wall does the switching, and M2 stays live inside the gap as a service point.",
+              "Socket and switch N2 on the dining-side wall are the ones you actually use — add the dimmer for the backlight there."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "alcove": {
+    "room": "alcove",
+    "chosen": "a",
+    "options": [
+      {
+        "id": "a",
+        "name": "Option A",
+        "title": "Wall-to-wall pooja unit — 5'0\" × 2'3½\" × 7'0\", stone platform at 2'9\", backlit idol bay, fluted-glass uppers with jali",
+        "roomName": "POOJA ROOM",
+        "labelAt": [
+          908,
+          580
+        ],
+        "source": "Plan: dining Option C alcove, split into its own room plan",
+        "covers": [],
+        "items": [
+          {
+            "id": "pooja",
+            "k": "cabinet",
+            "label": "Pooja unit",
+            "tag": "Pooja",
+            "size": "5'0\" × 1'6\"",
+            "rect": [
+              882.5,
+              500,
+              45,
+              152
+            ],
+            "note": "In the east alcove, pulled 6\" off the back wall it shares with Toilet 3. Base 2'9\" high with drawers for puja items and the platform for the idols on top; a backlit panel behind the idols and a small shelf or canopy above for lamps and books. Its front sits 4\" behind the alcove line"
+          },
+          {
+            "id": "poojagap",
+            "k": "zone",
+            "label": "Gap from the toilet wall",
+            "size": "6\" (150 mm)",
+            "rect": [
+              927.5,
+              500,
+              15,
+              152
+            ],
+            "color": "#94a3b8",
+            "note": "Air gap between the unit's back and the wall it shares with Toilet 3. Close it with a separate back panel on the unit and a top cover so nothing falls in",
+            "tag": "6\" gap",
+            "labelRect": [
+              927.5,
+              500,
+              15,
+              60
+            ]
+          },
+          {
+            "id": "poojapanel",
+            "k": "panel",
+            "label": "Backlit panel",
+            "rect": [
+              924.5,
+              500,
+              3,
+              152
+            ],
+            "part": true
+          }
+        ],
+        "dims": [],
+        "points": [
+          {
+            "id": "M2",
+            "k": "move",
+            "sym": "elec:switch",
+            "x": 915.7,
+            "y": 651.5,
+            "wall": "s",
+            "label": "Alcove switch board 28 + socket",
+            "to": "N2",
+            "note": "On the alcove's side wall, where the pooja unit's side panel would hide it"
+          },
+          {
+            "id": "N2",
+            "k": "new",
+            "sym": "elec:switch",
+            "x": 872.5,
+            "y": 672,
+            "wall": "e",
+            "label": "Pooja switch board + socket",
+            "note": "On the dining's east wall just south of the alcove, facing the dining: the panel backlight and a socket for diya lights. The alcove's side walls are now covered by the unit"
+          },
+          {
+            "id": "L1",
+            "k": "light",
+            "sym": "elec:wall",
+            "x": 942.5,
+            "y": 575.3,
+            "wall": "e",
+            "label": "Wall light 28",
+            "note": "On the alcove's back wall (the toilet wall), now behind the 6\" gap: run it to the unit's backlit panel and the canopy lights"
+          }
+        ],
+        "notes": [
+          {
+            "heading": "Layout",
+            "lines": [
+              "The unit fills the whole alcove off the dining: 5'0\" long × 1'4½\" deep × 7'0\" high, facing west; you face east while praying, standing in the dining.",
+              "Bottom to top: 3\" recessed plinth · drawers to 2'9\" (two 1'6½\" soft-close plus one full-width for boxes) · stone platform at 2'9\" with a drip groove · open idol bay 1'10\" tall with the warm backlit panel behind · canopy slab at 4'7\" with two spotlights · two fluted-glass shutters (2'3\" × 2'2\") to 7'0\" with the carved jali band, shelves at 5'6\" and 6'3\" inside.",
+              "The toilet wall at the back stays untouched — the unit sits 6\" clear of it, the gap closed and wired as the backlight chase."
+            ]
+          },
+          {
+            "heading": "Pooja unit — carpenter spec",
+            "lines": [
+              "Overall: 5'0\" long × 1'4½\" deep × 7'0\" high — carved into the 2'3½\" × 5'0\" alcove; the unit stands 1'5½\" in from the alcove front, 6\" clear of the toilet wall behind (air gap closed with a 12 mm ply back panel — that gap hides the wiring), nothing fastened into the toilet wall. Marine-ply carcass, teak veneer both faces, back 12 mm, sides and shelves 18 mm.",
+              "Base — 0 to 2'9\", full 5'0\" run: two drawers 1'6½\" wide × 9\" tall soft-close for puja items, one full-width drawer 9\" tall at the bottom for boxes, and a centred 1'0\"-tall band of fluted-glass larder shutters between them (matching the upper shutters); drawers teak-faced, SS runners, plinth 3\" recessed.",
+              "Idol platform — the base top at 2'9\": 25 mm marble/granite slab across the full 5'0\" × 1'4½\", front profile ¾\", drip groove at the back so diya oil stays off the wood.",
+              "Idol bay — 2'9\" to 4'7\" (1'10\" open height), full width, no shutters: 12 mm back panel in the gap with the warm-white LED backlight (2 × 12 W strips + dimmer, wired through the air-gap to socket/switch N2 on the dining-side wall); idols up to 2'6\" face east; bell-chain hook on the left stile; slim 6\" accessory shelf on each side stile.",
+              "Canopy — 4'7\" to 4'10\": 18 mm veneered slab full width with a rounded profile, 2 warm spotlights (7 W) in the underside, switched from board N2.",
+              "Upper shutters — 4'10\" to 7'0\", two hinged fluted-glass shutters 2'3\" wide × 2'2\" tall each, teak frames, brass handles, concealed soft-close hinges; jali/lattice carved band 1'2\" tall set into each shutter at mid-height; a shelf at 5'6\" and one at 6'3\" inside (adjustable, 4 pins a side) for lamps and books.",
+              "Materials: MR marine-ply carcass, teak-veneer inside and out, PU satin finish; glass 5 mm fluted; stone 25 mm; shelf pins and screws brass or SS. Anchors: the alcove's dining-side wall and floor alone."
+            ]
+          },
+          {
+            "heading": "Wiring",
+            "lines": [
+              "Backlight: 2 × 12 W LED strips + dimmer through the air-gap to the dining-side wall.",
+              "Switch board N2 (dining wall, south of the alcove) does the panel backlight and diya socket. M2 inside the gap stays as a service point, L1 in the gap feeds the backlight."
             ]
           }
         ]

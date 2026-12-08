@@ -64,6 +64,17 @@ function onSettle(k: SheetSnap, h: number) {
         </div>
       </div>
       <UButton
+        v-if="DRAWINGS[roomId]"
+        :to="`/drawings/${roomId}`"
+        icon="i-ph-ruler"
+        color="primary"
+        variant="soft"
+        size="sm"
+        aria-label="Carpenter drawings"
+      >
+        <span class="hidden sm:inline">Carpenter drawings</span>
+      </UButton>
+      <UButton
         v-if="room && option"
         class="hidden sm:inline-flex"
         :icon="panelOpen ? 'i-ph-sidebar-simple-fill' : 'i-ph-sidebar-simple'"
