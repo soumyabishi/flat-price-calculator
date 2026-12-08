@@ -2327,20 +2327,20 @@
             "k": "sofa",
             "label": "3-seater sofa",
             "tag": "3-seater",
-            "size": "~7'0\" × 3'0\"",
+            "size": "6'0\" × 2'9\"",
             "rect": [
               538,
               765,
-              90,
-              210
+              82,
+              180
             ],
             "labelRect": [
               556,
               781,
-              72,
-              178
+              64,
+              148
             ],
-            "note": "West wall, facing east. Assumed size: send the real one and it gets adjusted. Ends about 6\" short of the curtains"
+            "note": "West wall, facing east. Measured: 6'0\" long, 2'9\" deep, 3'0\" high. Ends about 1'6\" short of the curtains"
           },
           {
             "id": "sofaback",
@@ -2350,7 +2350,7 @@
               538,
               765,
               18,
-              210
+              180
             ],
             "part": true
           },
@@ -2361,7 +2361,7 @@
             "rect": [
               556,
               765,
-              72,
+              64,
               16
             ],
             "part": true
@@ -2372,8 +2372,8 @@
             "label": "Sofa arm",
             "rect": [
               556,
-              959,
-              72,
+              929,
+              64,
               16
             ],
             "part": true
@@ -2389,7 +2389,7 @@
               50,
               100
             ],
-            "note": "1'5½\" from the sofa"
+            "note": "1'9\" from the sofa"
           },
           {
             "id": "unit",
@@ -2612,8 +2612,8 @@
           {
             "heading": "Layout",
             "lines": [
-              "3-seater on the west wall, facing east: the wall the AC5 and switch points are planned for. Drawn as about 7'0\" × 3'0\"; send its real size to adjust. It ends about 6\" short of the curtains.",
-              "Coffee table 3'3½\" × 1'8\", 1'5½\" from the sofa, with an optional 6'6\" × 4'7\" rug under it.",
+              "3-seater on the west wall, facing east: the wall the AC5 and switch points are planned for. Measured 6'0\" × 2'9\", 3'0\" high. It ends about 1'6\" short of the curtains.",
+              "Coffee table 3'3½\" × 1'8\", 1'9\" from the sofa, with an optional 6'6\" × 4'7\" rug under it.",
               "Full-height curtains on a ceiling-mounted double track (sheer + blackout), wall to wall in front of SLD1. Open, they stack on the piers either side of the door, so the 7'10½\" opening stays almost fully clear. Fix the track before the false ceiling and painting.",
               "Crockery unit 5'3\" × 1'6\" on the east wall, next to the kitchen opening: drawers and shutters below, an open lit niche, glass cabinets lit inside above. Key drawer at the top of the north end, key hooks on its north side panel. 3'5½\" stays clear between the coffee table and the unit for the walk to the sit-out.",
               "Vastu: sofa on the west wall facing east, heavy furniture on the west, the sit-out side kept to light curtains."
