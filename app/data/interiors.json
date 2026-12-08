@@ -1154,18 +1154,18 @@
             "note": "North-west corner, plugged into the west-wall socket"
           },
           {
-            "id": "guitar",
+            "id": "trolley",
             "k": "unit",
-            "label": "Yamaha F280 on stand",
-            "tag": "Guitar",
-            "size": "1'6½\" wide · 40½\" long",
+            "label": "Rolling trolley",
+            "tag": "Trolley",
+            "size": "15\" × 11\" · 2'0\" high · 3 tiers",
             "rect": [
               582,
               33,
-              41,
-              38
+              38,
+              28
             ],
-            "note": "Acoustic guitar on its floor stand, leaning on the wall beside the corner lamp — next to the sofa, out of the main door's swing and clear of the robot dock"
+            "note": "3-tier trolley on castors against the north wall, east of the corner lamp: keys, chargers, stationery and everyday drop-zone things. Clear of the robot dock's 1.5 m clearance (its zone starts 1'4\" south) and outside the entry keep-clear square"
           },
           {
             "id": "robotzone",
@@ -1458,7 +1458,8 @@
             "lines": [
               "Crosscut floor lamp in the north-west corner, plugged into the west-wall socket.",
               "Robot vacuum dock on the west wall between the lamp and the sofa, on the existing socket, with more than 1.5 m clear in front. It stands in front of the communication junction box: check the box's height on site.",
-              "Shoe cabinet in the common corridor: 5'0\" × 1'2\", under the drawing-room window left of the main door, max 3'0\" high. The corridor keeps 5'4\" clear. Don't use the wall right of the door — the fire extinguishers are there. Check your society's rules; if not allowed, a 1'2\" deep cabinet fits inside along the north wall under the window."
+              "3-tier rolling trolley on the north wall east of the corner lamp: keys, chargers and drop-zone things on wheels; clear of the robot's dock zone and the entry square.",
+              "Shoe cabinet in the common corridor: 5'0\" × 1'2\", under the drawing-room window left of the main door, max 2'9\" high — the window sill starts at 2'9\", so the cabinet stops below it. The corridor keeps 5'4\" clear. Don't use the wall right of the door — the fire extinguishers are there. Check your society's rules; if not allowed, a 1'2\" deep cabinet fits inside along the north wall under the window."
             ]
           },
           {
@@ -2409,6 +2410,20 @@
             "part": true
           },
           {
+            "id": "guitar",
+            "k": "unit",
+            "label": "Yamaha F280 on stand",
+            "tag": "Guitar",
+            "size": "1'6½\" wide · 40½\" long",
+            "rect": [
+              542,
+              731,
+              34,
+              30
+            ],
+            "note": "Acoustic guitar on its floor stand, in the pocket between the room's north wall and the sofa's north arm — a few centimetres clear of both. Its top (~3'9\") clears the living switch board E1 on the wall above (4'0\")"
+          },
+          {
             "id": "table",
             "k": "table",
             "label": "Coffee table",
@@ -2429,12 +2444,26 @@
             "size": "5'3\" × 1'6\"",
             "rect": [
               828,
-              775,
+              788,
               45,
               160
             ],
             "shutters": 3,
-            "note": "East wall next to the kitchen opening. Base 2'9\" high with drawers and shutters, an open lit niche above it, and glass cabinets (4'7\"–6'11\") lit inside. Top at about 7'0\""
+            "note": "East wall, pushed toward the balcony side as far as the sit-out switch board (N1) allows: its south end sits 15\" clear of that board, then the curtain track. Base 2'9\" high with drawers and shutters, an open lit niche above it, and glass cabinets (4'7\"–6'11\") lit inside. Top at about 7'0\""
+          },
+          {
+            "id": "plant",
+            "k": "round",
+            "label": "Bird of Paradise (artificial)",
+            "tag": "Plant",
+            "size": "8\" pot · 4'5\" high",
+            "rect": [
+              849,
+              764,
+              20,
+              20
+            ],
+            "note": "Artificial Bird of Paradise against the east wall, just north of the crockery unit's north end: 8\" × 8\" pot, 4'5\" tall, no watering or sunlight needed"
           },
           {
             "id": "keys",
@@ -2442,7 +2471,7 @@
             "label": "Keys",
             "rect": [
               828,
-              775,
+              788,
               45,
               25
             ],
@@ -2505,10 +2534,10 @@
             "k": "new",
             "sym": "elec:switch",
             "x": 872.5,
-            "y": 955,
+            "y": 963,
             "wall": "e",
             "label": "Sit-out switch board",
-            "note": "About 150 mm north, in the gap between the crockery unit's end and the curtains"
+            "note": "Just clear of the curtain stack, and 15\" south of the crockery unit's end"
           },
           {
             "id": "S1",
@@ -2644,15 +2673,16 @@
             "lines": [
               "3-seater on the west wall, facing east: the wall the AC5 and switch points are planned for. Measured 6'0\" × 2'9\", 3'0\" high. It ends about 1'6\" short of the curtains.",
               "Coffee table 3'3½\" × 1'8\", 1'9\" from the sofa, with an optional 6'6\" × 4'7\" rug under it.",
+              "Yamaha F280 on its floor stand leaning on the west wall, just north of the 3-seater: the free stretch on the wall before the sofa's north arm, its top clearing the living switch board above.",
               "Full-height curtains on a ceiling-mounted double track (sheer + blackout), wall to wall in front of SLD1. Open, they stack on the piers either side of the door, so the 7'10½\" opening stays almost fully clear. Fix the track before the false ceiling and painting.",
-              "Crockery unit 5'3\" × 1'6\" on the east wall, next to the kitchen opening: drawers and shutters below, an open lit niche, glass cabinets lit inside above. Key drawer at the top of the north end, key hooks on its north side panel. 3'5½\" stays clear between the coffee table and the unit for the walk to the sit-out.",
+              "Crockery unit 5'3\" × 1'6\" on the east wall, pushed toward the balcony side until the sit-out switch board stops it — 15\" clear of N1, then the curtain track; an artificial Bird of Paradise (8\" × 8\" pot, 4'5\" tall) stands at the wall just north of its end. Drawers and shutters below, an open lit niche, glass cabinets lit inside above. Key drawer at the top of the north end, key hooks on its north side panel. 3'5½\" stays clear between the coffee table and the unit for the walk to the sit-out.",
               "Vastu: sofa on the west wall facing east, heavy furniture on the west, the sit-out side kept to light curtains."
             ]
           },
           {
             "heading": "Services to check",
             "lines": [
-              "Sit-out switch board (24 + F6) is partly inside the curtain stack: shift it about 150 mm north, between the unit and the curtains.",
+              "Sit-out switch board (24 + F6) is partly inside the curtain stack: shift it south to just clear of the stack (N1), 15\" south of the crockery unit's end.",
               "Living switch board (22 + F5) lands just above the sofa's north arm: fine at the usual 1.2 m.",
               "TV, data and the socket on the east wall end up behind the unit: leave a cut-out in its back so the router or a hot-case can sit inside.",
               "Keep the unit's top at about 7'0\", well below the sidewall sprinkler."
