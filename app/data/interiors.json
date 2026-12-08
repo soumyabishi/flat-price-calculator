@@ -1637,6 +1637,20 @@
               51.2
             ],
             "note": "2'6\" of chair space between the bed and the desk"
+          },
+          {
+            "id": "lamp",
+            "k": "lamp",
+            "label": "BLÄNKFYR floor lamp",
+            "tag": "Floor lamp",
+            "size": "16\" shade · 4'11\" high",
+            "rect": [
+              476,
+              856,
+              40,
+              40
+            ],
+            "note": "Against the east wall, just north of the desk's north end — out of the entry door's swing, which hugs the wall above the AC line. IKEA BLÄNKFYR, nickel plated; 16\" shade. The east wall has no floor socket here: add one at skirting level (the desk power board E4, at the desk's far south end, is past the 4'7\" cord)"
           }
         ],
         "dims": [
@@ -1911,6 +1925,7 @@
               "You stand in the 1'10\" walkway in front of the dresser, with the bed beside you. The open shelves face the walkway, so they're reachable above the dresser top.",
               "Wardrobe from the window seat to the open shelves: 5'6½\" × 1'10\" with 4 hinged shutters of 1'4½\". The shuttered part ends where the dresser starts, so every shutter swings clear.",
               "East wall carries the work desk at its full 6'0\" × 2'0\" — the stretch that was free for a bookshelf, printer unit or a longer desk — with the door swing to its north staying clear.",
+              "IKEA BLÄNKFYR floor lamp against the east wall, just north of the desk: a warm fill light over the desk corner; wall light 16 stays the main desk light. 4'11\" high, 16\" shade. The east wall has no power at skirting level here — add a floor socket when the desk point goes in.",
               "Unchanged: window seat 4'7\" × 1'10\" under W4, queen bed head south (no side tables), 1'10\" walkway, 2'6\" chair space."
             ]
           },
