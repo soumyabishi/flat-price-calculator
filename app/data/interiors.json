@@ -70,20 +70,20 @@
           {
             "id": "headboard",
             "k": "headboard",
-            "label": "Headboard",
-            "size": "4\" deep",
+            "label": "Orion headboard (ready-made)",
+            "size": "part of the bed",
             "rect": [
               1186.5,
               162.5,
               10,
               193
             ],
-            "note": "Covers about 2'3\" of the window: keep it below the sill"
+            "note": "Comes with the Wakefit Orion (shelves on top) — no carpentry, no wiring. Covers about 2'3\" of the window: confirm its height clears the sill with Wakefit before ordering"
           },
           {
             "id": "bed",
             "k": "bed",
-            "label": "King bed",
+            "label": "Orion bed (Wakefit)",
             "size": "6'0\" × 6'6\"",
             "rect": [
               988.5,
@@ -92,7 +92,7 @@
               183
             ],
             "head": "e",
-            "note": "Head on the east wall, 2'6\" from the wardrobe"
+            "note": "Ready-made: Wakefit Orion, king 78\" × 72\" engineered wood with box storage + built-in headboard (shelves). Head on the east wall, 2'6\" from the wardrobe — same footprint, so nothing on the plan shifts. Mattress 78\" × 72\" sits on top"
           },
           {
             "id": "shelf",
@@ -367,7 +367,7 @@
             "x": 1180,
             "y": 340,
             "label": "South bedside board",
-            "note": "Built into the headboard's south end (the east wall there is window), fed through a floor chase from the south wall: 2-way room light, reading light, 6 A socket and USB"
+            "note": "The Orion headboard has shelves, no wiring — mount this board on the wall just off the bed's south end (the east wall there is window), fed through a floor chase from the south wall: 2-way room light, reading light, 6 A socket and USB"
           },
           {
             "id": "N4",
@@ -396,7 +396,8 @@
             "x": 1196.5,
             "y": 268.4,
             "wall": "e",
-            "label": "Wall light 33 → headboard reading lights"
+            "label": "Wall light 33 → reading lights",
+            "note": "The Orion headboard has no wiring — hang the reading lights on the wall above the bed instead"
           },
           {
             "id": "L3",
@@ -421,7 +422,7 @@
           {
             "heading": "Layout",
             "lines": [
-              "King bed 6'0\" × 6'6\", head on the east wall, 2'6\" from the wardrobe. That leaves room to open the 1'7½\" hinged shutters and stand in front of them.",
+              "Ready-made bed: Wakefit Orion king 6'0\" × 6'6\" (78\" × 72\", engineered wood, box storage + headboard), head on the east wall, 2'6\" from the wardrobe — the footprint matches the drawn bed, so nothing shifts, and the gap still lets the 1'7½\" shutters open. It is not in the carpentry list or the drawings.",
               "North side of the bed: 10\" × 1'0\" floating shelf on the east wall, sized so the last wardrobe shutter swings past it. South side: 1'6\" × 1'6\" side table.",
               "Dressing corner (NW): 2'0\" × 1'6\" dresser with a wall mirror above it. Wardrobe on the rest of the north wall: 8'1½\" × 2'0\", 5 hinged shutters.",
               "Study (SE): 5'0\" × 1'6\" desk on the south wall, 2'10½\" clear of the bed, with room to pull the chair out.",
@@ -432,7 +433,7 @@
             "heading": "Services to check",
             "lines": [
               "Bed-head switches and reading lights move from the west wall to the east wall (above the shelf and the side table). TV + data move from the east wall to the west wall.",
-              "The headboard covers about 2'3\" of the window; keep it below the sill.",
+              "The Orion headboard stands in the window on the east wall — confirm with Wakefit that its height clears the sill before ordering.",
               "Heights are recommendations; the MEP drawings don't give them. Positions are from your MEP drawings, ±4\"."
             ]
           }
