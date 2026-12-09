@@ -64,7 +64,7 @@ function onSettle(k: SheetSnap, h: number) {
         </div>
       </div>
       <UButton
-        v-if="DRAWINGS[roomId]"
+        v-if="unitsFor(roomId).length"
         :to="`/drawings/${roomId}`"
         icon="i-ph-ruler"
         color="primary"

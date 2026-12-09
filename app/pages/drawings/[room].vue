@@ -1,18 +1,38 @@
 <script setup lang="ts">
-// Carpenter drawings for one room's built-in unit, drawn live from its data: one view at a time on a
-// pan-and-zoom canvas with dimensions, the doors on or off, a tape measure, and parts you can hover or
-// select (they light up in every view and in the cut list). Side panel (bottom sheet on phones) holds
-// the sizes, cut list and hardware. Print lays every view out flat.
+// Carpenter drawings for a room's pieces, each drawn live from its data: a piece (wardrobe, TV console, …)
+// on a pan-and-zoom canvas, one view at a time, with dimensions, the doors on or off, a tape measure,
+// and parts you can hover or select (they light up in every view and in the cut list). Side panel (bottom
+// sheet on phones) holds the sizes, cut list and hardware. Print lays the piece's views out flat.
 import planJson from '~/data/flat06-plan.json'
 import type { PlanData, SheetSnap } from '~/types/floor-plan'
 import type { DrawingUnits } from '~/types/drawing'
 
 const plan = planJson as unknown as PlanData
 const route = useRoute()
+const router = useRouter()
 const roomId = computed(() => String(route.params.room))
 const room = computed(() => plan.rooms.find(r => r.id === roomId.value) ?? null)
-const d = computed(() => DRAWINGS[roomId.value] ?? null)
+const unitIds = computed(() => unitsFor(roomId.value))
+// the active piece: from the piece tabs or a ?piece= link; a single-piece room needs no tabs
+const pieceId = computed(() => {
+  const q = String(route.query.piece ?? '')
+  if (q && unitIds.value.includes(q)) return q
+  return unitIds.value[0] ?? roomId.value
+})
+const d = computed(() => DRAWINGS[pieceId.value] ?? null)
 const views = computed(() => d.value?.model.views ?? [])
+function setPiece(id: string) {
+  router.replace({ query: { ...route.query, piece: unitIds.value.length > 1 ? id : undefined } })
+}
+const piecesOpen = ref(true) // the Services-style panel, on wide screens
+onMounted(() => {
+  piecesOpen.value = window.matchMedia('(min-width: 640px)').matches
+})
+function pieceIcon(id: string) {
+  if (id.includes('console') || id.includes('tv')) return 'i-ph-television'
+  if (id.includes('wardrobe') || id.includes('storage')) return 'i-ph-coat-hanger'
+  return 'i-ph-cube'
+}
 
 // the active view: from the tabs, the arrow keys or a #front / #plan … link
 const active = ref('front')
@@ -164,8 +184,69 @@ const printViews = computed(() => views.value.flatMap(v => v.hasFronts
           @select="selectPart"
         />
 
-        <!-- views + drawing options -->
-        <div class="absolute z-10 left-3 right-3 top-3 flex flex-wrap items-start gap-2 pointer-events-none">
+                <!-- pieces: the Services-style panel, pinned top-left -->
+        <div class="absolute z-10 left-3 top-3 flex flex-wrap items-start gap-2 pointer-events-none">
+          <template v-if="unitIds.length > 1">
+            <section
+              v-show="piecesOpen"
+              id="drawing-pieces"
+              aria-label="Pieces"
+              class="pointer-events-auto w-52 rounded-lg shadow-lg ring ring-default plan-panel backdrop-blur p-2.5 select-none"
+            >
+              <div class="flex items-center justify-between">
+                <h2 class="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Pieces
+                </h2>
+                <UButton icon="i-ph-x" color="neutral" variant="ghost" size="xs" aria-label="Hide pieces" @click="piecesOpen = false" />
+              </div>
+              <URadioGroup
+                :model-value="pieceId"
+                :items="unitIds"
+                size="sm"
+                color="primary"
+                class="mt-1 w-full"
+                indicator="end"
+                :ui="{
+                  fieldset: '',
+                  item: 'flex items-center gap-2.5 px-1.5 py-1.5 -mx-1.5 rounded-md cursor-pointer hover:bg-elevated',
+                  label: 'w-full',
+                  container: 'shrink-0 ms-auto',
+                }"
+                @update:model-value="setPiece($event as string)"
+              >
+                <template #label="{ item }">
+                  <span
+                    class="flex w-full items-center gap-2.5 text-sm"
+                    :class="item === pieceId || item?.value === pieceId ? 'text-highlighted font-medium' : 'text-default'"
+                  >
+                    <UIcon :name="pieceIcon(String(item?.value ?? item))" :size="20" />
+                    {{ DRAWINGS[String(item?.value ?? item)]?.unit }}
+                  </span>
+                </template>
+              </URadioGroup>
+            </section>
+            <UButton
+              v-show="!piecesOpen"
+              class="pointer-events-auto"
+              icon="i-ph-stack"
+              color="primary"
+              variant="soft"
+              size="sm"
+              aria-controls="drawing-pieces"
+              aria-expanded="false"
+              aria-label="Pieces"
+              @click="piecesOpen = true"
+            >
+              {{ DRAWINGS[pieceId]?.unit }}
+            </UButton>
+          </template>
+        </div>
+
+        <!-- views + options: centred on the canvas, nudged left of the open Pieces panel -->
+        <div
+          class="absolute z-10 top-3 left-1/2 -translate-x-1/2 max-w-[calc(100%-1.5rem)] sm:max-w-[calc(100%-2rem)] flex flex-wrap items-start justify-center gap-2 pointer-events-none motion-reduce:transition-none transition-[transform] duration-300"
+          :class="unitIds.length > 1 && piecesOpen ? 'sm:-translate-x-[calc(50%+6.5rem)]' : ''"
+        >
           <nav class="pointer-events-auto flex gap-1 rounded-xl shadow-lg ring ring-default plan-panel backdrop-blur p-1.5 max-w-full overflow-x-auto" aria-label="Views">
             <UButton
               v-for="v in views"
