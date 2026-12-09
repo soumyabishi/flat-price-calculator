@@ -28,6 +28,20 @@ const piecesOpen = ref(true) // the Services-style panel, on wide screens
 onMounted(() => {
   piecesOpen.value = window.matchMedia('(min-width: 640px)').matches
 })
+// phones: the view toolbar sits under the pieces cluster, so track its height
+const piecesWrap = ref<HTMLElement | null>(null)
+const piecesH = ref(0)
+let piecesRo: ResizeObserver | null = null
+onMounted(() => {
+  piecesRo = new ResizeObserver((es) => {
+    for (const e of es) {
+      const box = Array.isArray(e.borderBoxSize) ? e.borderBoxSize[0]?.blockSize : (e.target as HTMLElement).offsetHeight
+      piecesH.value = Number(box) || 0
+    }
+  })
+  if (piecesWrap.value) piecesRo.observe(piecesWrap.value)
+})
+onBeforeUnmount(() => piecesRo?.disconnect())
 function pieceIcon(id: string) {
   if (id.includes('console') || id.includes('tv')) return 'i-ph-television'
   if (id.includes('wardrobe') || id.includes('storage')) return 'i-ph-coat-hanger'
@@ -184,8 +198,8 @@ const printViews = computed(() => views.value.flatMap(v => v.hasFronts
           @select="selectPart"
         />
 
-                <!-- pieces: the Services-style panel, pinned top-left -->
-        <div class="absolute z-10 left-3 top-3 flex flex-wrap items-start gap-2 pointer-events-none">
+                <!-- pieces: the Services-style panel; in flow on phones, pinned top-left on wide screens -->
+        <div ref="piecesWrap" class="absolute z-10 left-3 top-3 flex flex-wrap items-start gap-2 pointer-events-none">
           <template v-if="unitIds.length > 1">
             <section
               v-show="piecesOpen"
@@ -242,10 +256,11 @@ const printViews = computed(() => views.value.flatMap(v => v.hasFronts
           </template>
         </div>
 
-        <!-- views + options: centred on the canvas, nudged left of the open Pieces panel -->
+        <!-- views + options: centred; on phones always below the pieces cluster, on wide screens right of the open panel -->
         <div
-          class="absolute z-10 top-3 left-1/2 -translate-x-1/2 max-w-[calc(100%-1.5rem)] sm:max-w-[calc(100%-2rem)] flex flex-wrap items-start justify-center gap-2 pointer-events-none motion-reduce:transition-none transition-[transform] duration-300"
-          :class="unitIds.length > 1 && piecesOpen ? 'sm:-translate-x-[calc(50%+6.5rem)]' : ''"
+          class="absolute z-10 top-3 left-1/2 -translate-x-1/2 max-w-[calc(100%-1.5rem)] flex flex-wrap items-start justify-center gap-2 pointer-events-none motion-reduce:transition-none transition-all duration-300"
+          :class="unitIds.length > 1 && piecesOpen ? 'sm:left-[15.5rem] sm:translate-x-0' : ''"
+          :style="!wide ? { top: `calc(1.5rem + ${piecesH}px)`, left: '0.75rem', right: '0.75rem', transform: 'none' } : undefined"
         >
           <nav class="pointer-events-auto flex gap-1 rounded-xl shadow-lg ring ring-default plan-panel backdrop-blur p-1.5 max-w-full overflow-x-auto" aria-label="Views">
             <UButton
