@@ -83,7 +83,7 @@
           {
             "id": "bed",
             "k": "bed",
-            "label": "Orion bed (Wakefit)",
+            "label": "King size bed",
             "size": "6'0\" × 6'6\"",
             "rect": [
               988.5,
@@ -92,7 +92,7 @@
               183
             ],
             "head": "e",
-            "note": "Ready-made: Wakefit Orion, king 78\" × 72\" engineered wood with box storage + built-in headboard (shelves). Head on the east wall, 2'6\" from the wardrobe — same footprint, so nothing on the plan shifts. Mattress 78\" × 72\" sits on top"
+            "note": "Wakefit Orion (ready-made), king 78\" × 72\" engineered wood with box storage + built-in headboard (shelves). Head on the east wall, 2'6\" from the wardrobe — same footprint, so nothing on the plan shifts. Mattress 78\" × 72\" sits on top"
           },
           {
             "id": "shelf",
