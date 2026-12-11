@@ -1,10 +1,10 @@
 // Bedroom 3 (master) wardrobe + dresser: the north-wall run — dresser 2'0" × 1'6" + wardrobe 8'1¼" × 2'0" — as data.
-// Slab 9'8", false ceiling 4" → the loft top ends flush at 9'4" and a filler runs behind it to the slab.
+// Slab 9'7", false ceiling 4" → the loft top ends flush at 9'4" and a filler runs behind it to the slab.
 // Front/section/shutter views: x east from the west end of the run, y up from the floor.
 // Plan: y south down from the north wall. All mm.
 import type { DrawingModel, DrawingPart, DrawingPrim, DrawingView } from '~/types/drawing'
 
-const CEIL = 2946 // 9'8" slab
+const CEIL = 2921 // 9'7" slab
 const FC = 2845 // 9'4" — underside of the false ceiling
 const PLINTH = 102 // 4"
 const T = 18 // carcass board
@@ -76,7 +76,7 @@ function elevationShell(xr: number, label: string): DrawingPrim[] {
     { t: 'line', x1: -300, y1: 0, x2: xr + 300, y2: 0, stroke: 'ink', sw: 2.4 },
     text(-60, -70, 'FLOOR', { anchor: 'start', weight: 700, size: 38 }),
     text(RUN / 2, FC + 120, `FALSE CEILING 4" — the loft top ends flush at 9'4" (2845)`, { tone: 'grey', size: 34 }),
-    text(RUN / 2, CEIL + 130, `slab 9'8" — the filler runs behind the FC, ${label}`, { tone: 'grey', size: 32 }),
+    text(RUN / 2, CEIL + 130, `slab 9'7" — the filler runs behind the FC, ${label}`, { tone: 'grey', size: 32 }),
   ]
 }
 

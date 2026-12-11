@@ -27,8 +27,8 @@ export const DRAWINGS: Record<string, RoomDrawings> = {
     intro: 'Full-height unit for the alcove off the dining, after the reference photo: two fluted-glass doors with a jali band of brass bells, an open idol niche in the middle with a stone platform and drawers, and a loft to the ceiling. All sizes in feet-inches with millimetres in brackets. Measure the alcove on site before cutting: the walls may not be square.',
     model: POOJA_MODEL,
     summary: [
-      { label: 'Overall', value: '5\'0" wide × 1\'6" deep × 9\'8" (floor to ceiling)' },
-      { label: 'Main unit', value: '4" plinth → 7\'6"; loft 7\'6" → 9\'7" + 1" filler to the ceiling' },
+      { label: 'Overall', value: '5\'0" wide × 1\'6" deep × 9\'7" (floor to ceiling)' },
+      { label: 'Main unit', value: '4" plinth → 7\'6"; loft 7\'6" → 9\'6" + 1" filler to the ceiling' },
       { label: 'Bays', value: 'side 1\'5" (432) · niche 1\'11" (584) · side 1\'5" (432), four 18 mm boards' },
       { label: 'Idol bay', value: 'stone top 2\'9" → canopy 4\'7" (1\'10" clear, 1\'4" deep), backlit' },
       { label: 'Doors', value: '2 × 1\'6" × 7\'1¾" fluted glass, jali 3\'3"–4\'9", hinged on the niche side' },
@@ -75,11 +75,11 @@ export const DRAWINGS: Record<string, RoomDrawings> = {
   'bedroom-3-wardrobe': {
     unit: 'Wardrobe + dresser',
     title: 'Bedroom 3 (master) — wardrobe & dresser drawings',
-    intro: 'The north-wall run: a 2\'0" × 1\'6" dresser with a wall mirror at the west end, then an 8\'1¼" × 2\'0" wardrobe under 5 hinged shutters, with a 1\'4" loft above (hinged, knobs — not push-to-open) whose top ends flush at the 9\'4" false-ceiling line, and a filler behind it to the 9\'8" slab. Inside: shoes, folded, double-hang, long-hang, half-hang, and a drawer bank. Heights are from the floor; sizes in millimetres.',
+    intro: 'The north-wall run: a 2\'0" × 1\'6" dresser with a wall mirror at the west end, then an 8\'1¼" × 2\'0" wardrobe under 5 hinged shutters, with a 1\'4" loft above (hinged, knobs — not push-to-open) whose top ends flush at the 9\'4" false-ceiling line, and a filler behind it to the 9\'7" slab. Inside: shoes, folded, double-hang, long-hang, half-hang, and a drawer bank. Heights are from the floor; sizes in millimetres.',
     reference: '/floor-plan/bedroom-3',
     model: BEDROOM_WARDROBE_MODEL,
     summary: [
-      { label: 'Overall', value: '10\'1" (3073) run × 2\'0" deep × 9\'4" + 4" false ceiling (slab 9\'8")' },
+      { label: 'Overall', value: '10\'1" (3073) run × 2\'0" deep × 9\'4" + 4" false ceiling (slab 9\'7")' },
       { label: 'Zones', value: '4" plinth → 8\'0" main wardrobe → 8\'0"–9\'4" loft → filler behind the FC' },
       { label: 'Wardrobe', value: '8\'1¼" wide (2463), 5 bays of 1\'7½", 5 hinged shutters 1\'7" × 7\'8"' },
       { label: 'Bays', value: 'A folded + shoes · B double-hang · C long-hang · D half-hang + blankets · E 4 drawers + shelves' },

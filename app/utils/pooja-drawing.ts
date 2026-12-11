@@ -4,7 +4,7 @@
 // Plan: x east from the alcove line (depth), y south from the north wall. All mm.
 import type { DrawingDim, DrawingModel, DrawingPart, DrawingPrim, DrawingView } from '~/types/drawing'
 
-const CEIL = 2946 // 9'8"
+const CEIL = 2921 // 9'7"
 const W = 1520 // alcove clear width, wall to wall
 const ALC_D = 700 // alcove depth, alcove line to toilet wall
 const SETBACK = 100 // unit front 4" behind the alcove line
@@ -23,7 +23,7 @@ const CANOPY = 1397 // underside of the canopy shelf
 const SH2 = 1753 // centre shelf tops
 const SH3 = 2057
 const MAIN = 2286 // unit top / loft bottom
-const LOFT = 2921 // loft top; 1" filler to the ceiling
+const LOFT = 2896 // loft top at 9'6"; 1" filler to the ceiling
 const GAPD = 3 // shutter gaps
 const WALL = 150 // wall thickness drawn
 
