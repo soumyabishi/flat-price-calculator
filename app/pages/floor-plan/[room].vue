@@ -132,8 +132,19 @@ function onSettle(k: SheetSnap, h: number) {
         :class="panelOpen ? 'sm:right-[22rem]' : 'sm:right-0'"
       >
         <ClientOnly v-if="mode === '3d' && ceiling">
-          <LazyCeilingView3D :plan="plan" :design="ceiling" :option="option" />
+          <LazyCeilingView3D :plan="plan" :room="roomId" :options="interiors" />
         </ClientOnly>
+        <UButton
+          v-if="mode === '3d'"
+          :to="`/ceilings?room=${roomId}`"
+          icon="i-ph-buildings"
+          size="sm"
+          color="neutral"
+          variant="outline"
+          class="absolute z-10 right-2 top-2 sm:right-3 sm:top-3 backdrop-blur"
+        >
+          All ceilings
+        </UButton>
         <FloorPlanCanvas
           v-else
           ref="view"

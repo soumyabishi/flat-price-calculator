@@ -186,9 +186,12 @@ const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
       <div class="rounded-xl border border-default p-4 sm:p-5 mb-5">
         <div class="flex items-center gap-2 mb-1">
           <UIcon name="i-ph-lamp-pendant" class="size-5 text-primary" />
-          <h2 class="font-semibold text-highlighted">
+          <h2 class="font-semibold text-highlighted flex-1">
             Flat 06 ceiling plans
           </h2>
+          <UButton to="/ceilings" icon="i-ph-cube" size="sm" color="primary" variant="soft">
+            All in 3D
+          </UButton>
         </div>
         <p class="text-sm text-muted mb-3">
           A 2'0" band dropped 6" (underside at {{ mmFtIn(SLAB_MM - 150) }}) with a cove light and curved corners, the centre left at the {{ mmFtIn(SLAB_MM) }} slab, and a floating panel where one fits. No band on any sprinkler wall, and every detector stays on the slab.

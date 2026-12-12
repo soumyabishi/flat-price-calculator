@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// A room's false ceiling seen from below, in 3D: the walls from the plan, the slab and the lowered band at their
-// real heights, the cove's glow on the slab, downlights, the fan, the detector, sprinkler and AC, and simple
-// blocks for the furniture so you can tell where you're standing. Drag to look around.
+// False ceilings seen from below, in 3D: the walls from the plan, the slab and the lowered band at their real
+// heights, the cove's glow on the slab, downlights, fans, detectors, sprinklers and ACs, and simple blocks for
+// the furniture so you can tell where you're standing. Drag to look around.
+// One room (room page), or the whole flat (`whole`): every ceiling at once seen from under the flat, and a room
+// to step into when `room` is set.
 // Plan units are 10 mm; here 1 unit = 1 m, x → east, z → south, y up.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -9,11 +11,17 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import type { InteriorItem, InteriorOption, PlanData } from '~/types/floor-plan'
 import type { CeilingDesign } from '~/utils/ceiling'
 
-const props = defineProps<{ plan: PlanData, design: CeilingDesign, option?: InteriorOption | null }>()
+const props = withDefaults(defineProps<{
+  plan: PlanData
+  room?: string | null // the room you're standing in; null on the whole-flat view = looking up from under the flat
+  whole?: boolean
+  options?: Record<string, InteriorOption> // furniture, by room
+}>(), { room: null, whole: false, options: () => ({}) })
 
 const wrap = ref<HTMLDivElement | null>(null)
 const lightsOn = ref(true)
 const view = ref<'stand' | 'bed'>('stand')
+const overview = computed(() => props.whole && !props.room)
 
 const M = (u: number) => u / 100 // plan units → metres
 const SLAB = SLAB_MM / 1000
@@ -28,8 +36,11 @@ const glows: THREE.MeshStandardMaterial[] = [] // emissive faces of the fittings
 let hemi: THREE.HemisphereLight | null = null
 let sun: THREE.DirectionalLight | null = null // daylight from the windows, low, so the band's edges cast a little shade
 
-const room = computed(() => props.plan.rooms.find(r => r.id === props.design.room) ?? null)
-const bed = computed(() => props.option?.items.find(i => i.k === 'bed') ?? null)
+const design = computed(() => (props.room ? CEILINGS[props.room] ?? null : null))
+const room = computed(() => props.plan.rooms.find(r => r.id === props.room) ?? null)
+const bed = computed(() => (props.room ? props.options[props.room]?.items.find(i => i.k === 'bed') ?? null : null))
+let floor: THREE.Mesh | null = null
+let furnitureGroup: THREE.Group | null = null
 
 // ---- materials ----
 const mat = (color: string, rough = 0.9) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0 })
@@ -54,8 +65,9 @@ function box(w: number, h: number, d: number, m: THREE.Material, x: number, y: n
   return mesh
 }
 
-// the part of the flat drawn: this room plus a little of what's around it
+// the part of the flat drawn: all of it, or this room plus a little of what's around it
 function extent(): [number, number, number, number] {
+  if (props.whole) return [-20, -20, props.plan.width + 20, props.plan.height + 20]
   const [x = 0, y = 0, w = 0, h = 0] = room.value?.rect ?? []
   const m = 300 // 3 m: enough that open-plan rooms show their neighbours, not a void
   return [x - m, y - m, x + w + m, y + h + m]
@@ -112,7 +124,7 @@ function build() {
   const W = M(ex1 - ex0), D = M(ey1 - ey0)
 
   // floor and slab
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), MAT.floor)
+  floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), MAT.floor)
   floor.rotation.x = -Math.PI / 2
   floor.position.set(cx, 0, cz)
   scene!.add(floor)
@@ -131,7 +143,7 @@ function build() {
 
   // every room's ceiling that shows in this part of the flat, so open-plan bulkheads read
   for (const d of Object.values(CEILINGS)) {
-    const own = d.room === props.design.room
+    const own = props.whole || d.room === props.room
     const under = bandUnderside(d) / 1000
     const drop = SLAB - under
     const [rx, ry, rw, rh] = ceilingRect(props.plan, d)
@@ -202,6 +214,7 @@ function build() {
       scene!.add(ring)
       if (!own) continue
       const sp = new THREE.SpotLight('#ffd9a8', 40, 6, l.k === 'spot' ? 0.4 : 0.75, 0.8, 2)
+      sp.userData.room = d.room // spots only for the room you stand in: dozens at once would be slow
       sp.position.set(x, y - 0.02, z)
       // a spot is aimed sideways at what it lights (the pooja unit is east of the dining band)
       sp.target.position.set(l.k === 'spot' ? x + 0.9 : x, 0, z)
@@ -210,9 +223,11 @@ function build() {
     }
   }
 
+  // the room's own services (every room's, on the whole flat)
+  const mine = (r: string) => (props.whole ? !!CEILINGS[r] : r === props.room)
   // fans hang from the slab on a downrod
   for (const e of props.plan.elec?.points ?? []) {
-    if (e.room !== props.design.room || e.k !== 'fan') continue
+    if (!mine(e.room) || e.k !== 'fan') continue
     const x = M(e.x), z = M(e.y)
     const blades = SLAB - 0.38
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, SLAB - blades, 12), MAT.white)
@@ -235,7 +250,7 @@ function build() {
 
   // smoke / heat detector on the slab
   for (const f of props.plan.fire?.points ?? []) {
-    if (f.room !== props.design.room || (f.k !== 'smoke' && f.k !== 'heat')) continue
+    if (!mine(f.room) || (f.k !== 'smoke' && f.k !== 'heat')) continue
     const det = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.04, 32), MAT.white)
     det.position.set(M(f.x), SLAB - 0.02, M(f.y))
     scene!.add(det)
@@ -247,7 +262,7 @@ function build() {
 
   // wall sprinkler, a few inches below the slab
   for (const f of props.plan.firefighting?.points ?? []) {
-    if (f.room !== props.design.room || f.k !== 'sprinkler' || !f.side) continue
+    if (!mine(f.room) || f.k !== 'sprinkler' || !f.side) continue
     const into = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[f.side] as [number, number]
     const y = SLAB - 0.125
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.08, 12), MAT.brass)
@@ -265,25 +280,31 @@ function build() {
 
   // split AC: top a little below the band (or the slab), against its wall
   for (const a of props.plan.ac?.points ?? []) {
-    if (a.room !== props.design.room || a.k !== 'ac' || !a.side) continue
+    const ad = CEILINGS[a.room]
+    if (!ad || !mine(a.room) || a.k !== 'ac' || !a.side) continue
     const into = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[a.side] as [number, number]
-    const top = (props.design.band[a.side] ? bandUnderside(props.design) - AC_GAP_MM : SLAB_MM - AC_GAP_MM) / 1000
+    const top = (ad.band[a.side] ? bandUnderside(ad) - AC_GAP_MM : SLAB_MM - AC_GAP_MM) / 1000
     const along = a.side === 'n' || a.side === 's'
     box(along ? 0.98 : 0.22, 0.3, along ? 0.22 : 0.98, MAT.white, M(a.x) + into[0] * 0.11, top - 0.15, M(a.y) + into[1] * 0.11)
   }
 
-  // furniture: plain blocks, just enough to know where you are
-  for (const it of props.option?.items ?? []) furniture(it)
+  // furniture: plain blocks, just enough to know where you are (hidden when looking up from under the flat)
+  furnitureGroup = new THREE.Group()
+  scene!.add(furnitureGroup)
+  for (const [rid, o] of Object.entries(props.options)) {
+    const d = CEILINGS[rid]
+    if (d && mine(rid)) for (const it of o.items) furniture(it, d)
+  }
 }
 
-function furnitureHeight(it: InteriorItem): [number, number, THREE.Material] | null {
+function furnitureHeight(it: InteriorItem, d: CeilingDesign): [number, number, THREE.Material] | null {
   const label = it.label.toLowerCase()
   const fullHeight = () => {
     // runs to the slab if the ceiling stops in front of it, else to the band's underside
-    const [cx, cy, cw, ch] = ceilingRect(props.plan, props.design)
+    const [cx, cy, cw, ch] = ceilingRect(props.plan, d)
     const [x, y, w, h] = it.rect
     const inside = x >= cx - 1 && y >= cy - 1 && x + w <= cx + cw + 1 && y + h <= cy + ch + 1
-    return (inside ? bandUnderside(props.design) : SLAB_MM) / 1000
+    return (inside ? bandUnderside(d) : SLAB_MM) / 1000
   }
   switch (it.k) {
     case 'wardrobe': return [0, fullHeight(), MAT.wood]
@@ -308,8 +329,8 @@ function furnitureHeight(it: InteriorItem): [number, number, THREE.Material] | n
   }
 }
 
-function furniture(it: InteriorItem) {
-  const hh = furnitureHeight(it)
+function furniture(it: InteriorItem, d: CeilingDesign) {
+  const hh = furnitureHeight(it, d)
   if (!hh) return
   const [y0, y1, m] = hh
   if (it.poly) {
@@ -318,16 +339,30 @@ function furniture(it: InteriorItem) {
     const mesh = new THREE.Mesh(geo, m)
     mesh.rotation.x = Math.PI / 2
     mesh.position.y = y1
-    scene!.add(mesh)
+    furnitureGroup!.add(mesh)
     return
   }
   const [x, y, w, h] = it.rect
-  box(Math.max(M(w), 0.02), y1 - y0, Math.max(M(h), 0.02), m, M(x + w / 2), (y0 + y1) / 2, M(y + h / 2))
+  furnitureGroup!.add(box(Math.max(M(w), 0.02), y1 - y0, Math.max(M(h), 0.02), m, M(x + w / 2), (y0 + y1) / 2, M(y + h / 2)))
 }
 
 // ---- camera ----
 function place(kind: 'stand' | 'bed') {
-  if (!camera || !controls || !room.value) return
+  if (!camera || !controls) return
+  if (floor) floor.visible = !overview.value
+  if (furnitureGroup) furnitureGroup.visible = !overview.value
+  if (overview.value) {
+    // under the flat, looking up at every ceiling at once, a little tilted so the bands read as steps
+    const cx = M(props.plan.width / 2), cz = M(props.plan.height / 2)
+    camera.position.set(cx, -8.5, cz + 3.5)
+    controls.target.set(cx, SLAB, cz)
+    controls.maxDistance = 30
+    controls.update()
+    setLights()
+    return
+  }
+  controls.maxDistance = 5
+  if (!room.value || !design.value) return
   const [x = 0, y = 0, w = 0, h = 0] = room.value.rect
   const cx = M(x + w / 2), cz = M(y + h / 2)
   if (kind === 'bed' && bed.value) {
@@ -338,20 +373,20 @@ function place(kind: 'stand' | 'bed') {
   }
   else {
     // standing in the corner diagonally opposite the band's longest run, looking up across the room
-    const b = props.design.band
+    const b = design.value.band
     const sx = (b.e ?? 0) >= (b.w ?? 0) ? -1 : 1
     const sz = (b.s ?? 0) >= (b.n ?? 0) ? -1 : 1
     camera.position.set(cx + sx * M(w) * 0.36, 1.55, cz + sz * M(h) * 0.36)
     controls.target.set(cx - sx * M(w) * 0.1, SLAB - 0.35, cz - sz * M(h) * 0.1)
   }
   controls.update()
-  render()
+  setLights()
 }
 
 function setLights() {
-  for (const l of lamps) l.visible = lightsOn.value
+  for (const l of lamps) l.visible = lightsOn.value && (!l.userData.room || l.userData.room === props.room)
   for (const g of glows) g.emissiveIntensity = lightsOn.value ? (g.emissive.getHexString() === 'ffb347' ? 2 : 3) : 0
-  if (hemi) hemi.intensity = lightsOn.value ? 0.35 : 1.6
+  if (hemi) hemi.intensity = lightsOn.value ? (overview.value ? 0.9 : 0.35) : 1.6
   if (sun) sun.intensity = lightsOn.value ? 0 : 1.4
   if (scene) scene.background = new THREE.Color(lightsOn.value ? '#101014' : '#dfe6ee')
   render()
@@ -401,7 +436,7 @@ function setup() {
   hemi = new THREE.HemisphereLight('#ffffff', '#ece4d8', 0.35) // the ceiling faces down: its light is the floor's bounce
   scene.add(hemi)
   sun = new THREE.DirectionalLight('#fff6ea', 0)
-  const [x = 0, y = 0, w = 0, h = 0] = room.value?.rect ?? []
+  const [x = 0, y = 0, w = 0, h = 0] = room.value?.rect ?? [0, 0, props.plan.width, props.plan.height]
   sun.position.set(M(x - w), 1.2, M(y + h * 2))
   sun.target.position.set(M(x + w / 2), SLAB, M(y + h / 2))
   scene.add(sun, sun.target)
@@ -409,7 +444,7 @@ function setup() {
   controls = new OrbitControls(camera, renderer.domElement)
   controls.enablePan = false
   controls.minDistance = 0.3
-  controls.maxDistance = 5
+  controls.maxDistance = props.whole ? 30 : 5
   controls.minPolarAngle = Math.PI / 2 - 0.35 // never higher than a little above the target
   controls.maxPolarAngle = Math.PI - 0.01 // all the way under it, looking straight up
   controls.rotateSpeed = 0.6
@@ -423,7 +458,13 @@ function setup() {
 
 onMounted(setup)
 onBeforeUnmount(dispose)
-watch(() => props.design, () => {
+// a room page rebuilds for its room; the whole flat is built once and the camera moves
+watch(() => props.room, () => {
+  if (props.whole) {
+    view.value = 'stand'
+    place('stand')
+    return
+  }
   dispose()
   setup()
 })
@@ -434,7 +475,7 @@ watch(view, v => place(v))
 <template>
   <div ref="wrap" class="relative w-full h-full bg-neutral-900">
     <div class="absolute z-10 left-2 top-2 sm:left-3 sm:top-3 flex flex-wrap gap-1.5">
-      <UFieldGroup size="sm">
+      <UFieldGroup v-if="!overview" size="sm">
         <UButton :color="view === 'stand' ? 'primary' : 'neutral'" :variant="view === 'stand' ? 'solid' : 'outline'" class="backdrop-blur" icon="i-ph-person-simple" @click="view = 'stand'">
           Standing
         </UButton>
@@ -447,7 +488,7 @@ watch(view, v => place(v))
       </UButton>
     </div>
     <p class="pointer-events-none absolute z-10 left-2 bottom-2 sm:left-3 sm:bottom-3 rounded-md bg-black/55 px-2 py-1 text-xs text-white/90">
-      Drag to look around · slab {{ mmFtIn(SLAB_MM) }} · band {{ mmFtIn(bandUnderside(design)) }}
+      {{ overview ? 'Looking up from under the flat · drag to tilt, scroll to zoom' : 'Drag to look around' }} · slab {{ mmFtIn(SLAB_MM) }} · band {{ mmFtIn(SLAB_MM - 150) }}
     </p>
   </div>
 </template>
