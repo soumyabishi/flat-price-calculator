@@ -121,17 +121,31 @@
             "note": "South bedside"
           },
           {
+            "id": "lamp2",
+            "k": "lamp",
+            "label": "Floor lamp",
+            "tag": "Lamp",
+            "size": "1'4\" × 1'4\" · 5'2\" high",
+            "rect": [
+              1154,
+              441,
+              40,
+              40
+            ],
+            "note": "Floor lamp in the south-east corner of the room, behind the shortened desk's east end and beside the side table: lights the bed-head corner and the desk. A hand's width off the desk, the side table's pocket and both walls. Plugs on the south bedside board (N3) just above it; wall lights L2 stay the bedside lights"
+          },
+          {
             "id": "desk",
             "k": "desk",
             "label": "Study desk",
-            "size": "5'0\" × 1'6\"",
+            "size": "4'1\" × 1'6\"",
             "rect": [
               1046.5,
               438,
-              150,
+              103,
               45
             ],
-            "note": "On the south wall, 2'10½\" clear of the bed. The side table sits in front of its east end: use that end for storage or a printer"
+            "note": "On the south wall, 2'10½\" clear of the bed, shortened from 5'0\" to 4'1\" so the floor lamp gets the south-east corner"
           },
           {
             "id": "chair",
@@ -423,9 +437,9 @@
             "heading": "Layout",
             "lines": [
               "Ready-made bed: Wakefit Orion king 6'0\" × 6'6\" (78\" × 72\", engineered wood, box storage + headboard), head on the east wall, 2'6\" from the wardrobe — the footprint matches the drawn bed, so nothing shifts, and the gap still lets the 1'7½\" shutters open. It is not in the carpentry list or the drawings.",
-              "North side of the bed: 10\" × 1'0\" floating shelf on the east wall, sized so the last wardrobe shutter swings past it. South side: 1'6\" × 1'6\" side table.",
+              "North side of the bed: 10\" × 1'0\" floating shelf on the east wall, sized so the last wardrobe shutter swings past it. South side: 1'6\" × 1'6\" side table, and a 5'2\" floor lamp in the south-east corner behind the desk's shortened east end: lights the bed-head corner and the desk, plugged on the N3 board.",
               "Dressing corner (NW): 2'0\" × 1'6\" dresser with a wall mirror above it. Wardrobe on the rest of the north wall: 8'1½\" × 2'0\", 5 hinged shutters.",
-              "Study (SE): 5'0\" × 1'6\" desk on the south wall, 2'10½\" clear of the bed, with room to pull the chair out.",
+              "Study (SE): 4'1\" × 1'6\" desk on the south wall (shortened from 5'0\" so the floor lamp takes the corner), 2'10½\" clear of the bed, with room to pull the chair out.",
               "TV on the west wall, centred on the bed: 3'3\" from the bed foot, or 2'3\" with an optional 1'0\" deep console."
             ]
           },
