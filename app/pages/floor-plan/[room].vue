@@ -14,8 +14,17 @@ watch(roomId, () => (optionId.value = interior.value?.chosen ?? ''))
 const option = computed(() => interior.value?.options.find(o => o.id === optionId.value) ?? interior.value?.options[0] ?? null)
 const interiors = computed(() => (option.value ? { [roomId.value]: option.value } : {}))
 
+// floor or ceiling view; ?view=ceiling opens the room's false ceiling plan
+const router = useRouter()
+const ceiling = computed(() => CEILINGS[roomId.value] ?? null)
+const mode = computed({
+  get: () => (route.query.view === 'ceiling' && ceiling.value ? 'ceiling' : 'floor'),
+  set: (v: 'floor' | 'ceiling') => router.replace({ query: { ...route.query, view: v === 'ceiling' ? 'ceiling' : undefined } }),
+})
+const isCeil = computed(() => mode.value === 'ceiling')
+
 useHead(() => ({
-  title: `FlatBuy — ${room.value?.name ?? 'Room'} interior plan`,
+  title: `FlatBuy — ${room.value?.name ?? 'Room'} ${route.query.view === 'ceiling' ? 'ceiling' : 'interior'} plan`,
   meta: [{ name: 'description', content: `Interior plan for ${room.value?.name ?? 'a room'} of Flat 06: furniture sizes, clearances and the switch points to keep, move or add.` }],
 }))
 
@@ -33,6 +42,10 @@ const GROUPS: { k: InteriorPointKind, heading: string }[] = [
 const points = computed(() => GROUPS.map(g => ({ ...g, items: option.value?.points.filter(p => p.k === g.k) ?? [] })).filter(g => g.items.length))
 const pointById = (id?: string) => option.value?.points.find(p => p.id === id)
 const summary = computed(() => {
+  if (isCeil.value && ceiling.value) {
+    const q = ceilingQuantities(plan, ceiling.value)
+    return `${q.bandSqft} sq ft band${ceiling.value.cove ? ` · ${q.coveFt} ft cove` : ''} · ${q.downlights} downlights`
+  }
   const n = option.value?.items.filter(i => !i.part).length ?? 0
   const m = option.value?.points.filter(p => p.k !== 'keep').length ?? 0
   return `${n} pieces of furniture · ${m} point${m === 1 ? '' : 's'} to change`
@@ -63,6 +76,28 @@ function onSettle(k: SheetSnap, h: number) {
           </p>
         </div>
       </div>
+      <UFieldGroup v-if="ceiling" size="sm">
+        <UButton
+          icon="i-ph-armchair"
+          :color="isCeil ? 'neutral' : 'primary'"
+          :variant="isCeil ? 'outline' : 'solid'"
+          :aria-pressed="!isCeil"
+          aria-label="Floor plan"
+          @click="mode = 'floor'"
+        >
+          <span class="hidden sm:inline">Floor</span>
+        </UButton>
+        <UButton
+          icon="i-ph-lamp-pendant"
+          :color="isCeil ? 'primary' : 'neutral'"
+          :variant="isCeil ? 'solid' : 'outline'"
+          :aria-pressed="isCeil"
+          aria-label="Ceiling plan"
+          @click="mode = 'ceiling'"
+        >
+          <span class="hidden sm:inline">Ceiling</span>
+        </UButton>
+      </UFieldGroup>
       <UButton
         v-if="unitsFor(roomId).length"
         :to="`/drawings/${roomId}`"
@@ -104,7 +139,11 @@ function onSettle(k: SheetSnap, h: number) {
           :focus="roomId"
           :interiors="interiors"
           :highlight="hot"
-          :show-dims="showDims"
+          :show-dims="showDims && !isCeil"
+          :ceiling="isCeil ? ceiling : null"
+          :show-fire="isCeil"
+          :show-ff="isCeil"
+          :show-ac="isCeil"
           show-furniture
           show-labels
           @hot="hot = $event"
@@ -126,13 +165,15 @@ function onSettle(k: SheetSnap, h: number) {
       <!-- details: furniture, switch points, notes -->
       <PlanSheet
         v-model:snap="snap"
-        title="Plan details"
+        :title="isCeil ? 'Ceiling plan' : 'Plan details'"
         :subtitle="summary"
         :open="panelOpen"
         :peek="PEEK"
         panel-class="sm:bottom-3 sm:right-3 sm:top-3 sm:w-[21rem]"
         @settle="onSettle"
       >
+        <CeilingPanel v-if="isCeil && ceiling" v-model:hot="hot" :plan="plan" :design="ceiling" />
+        <template v-else>
         <section class="p-3">
           <div class="flex items-center justify-between gap-2">
             <p class="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -228,6 +269,7 @@ function onSettle(k: SheetSnap, h: number) {
             </li>
           </ul>
         </section>
+        </template>
       </PlanSheet>
     </main>
 

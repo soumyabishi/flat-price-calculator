@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import planJson from '~/data/flat06-plan.json'
+import type { PlanData } from '~/types/floor-plan'
+
 useHead({
   title: 'FlatBuy — Gypsum False Ceiling Guide',
   meta: [
@@ -19,6 +22,19 @@ const sections = [
   { value: 'tips', label: 'Design pro-tips', icon: 'i-ph-lightbulb' },
 ]
 const openSection = ref()
+
+// Flat 06: each room's ceiling plan, with the quantities to quote from
+const plan = planJson as unknown as PlanData
+const ceilingRooms = computed(() => Object.values(CEILINGS).map(d => ({
+  id: d.room,
+  name: plan.rooms.find(r => r.id === d.room)?.name ?? d.room,
+  q: ceilingQuantities(plan, d),
+})))
+const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
+  bandSqft: t.bandSqft + r.q.bandSqft,
+  coveFt: t.coveFt + r.q.coveFt,
+  downlights: t.downlights + r.q.downlights,
+}), { bandSqft: 0, coveFt: 0, downlights: 0 }))
 </script>
 
 <template>
@@ -165,6 +181,71 @@ const openSection = ref()
         title="The classic surprise"
         description="Contractors quote only the board rate. Electrical wiring inside the ceiling is always billed separately — budget for all three lines above."
       />
+
+      <!-- Flat 06 ceiling plans -->
+      <div class="rounded-xl border border-default p-4 sm:p-5 mb-5">
+        <div class="flex items-center gap-2 mb-1">
+          <UIcon name="i-ph-lamp-pendant" class="size-5 text-primary" />
+          <h2 class="font-semibold text-highlighted">
+            Flat 06 ceiling plans
+          </h2>
+        </div>
+        <p class="text-sm text-muted mb-3">
+          A 2'0" band dropped 6" (underside at {{ mmFtIn(SLAB_MM - 150) }}) with a cove light, the centre left at the {{ mmFtIn(SLAB_MM) }} slab. No band on any sprinkler wall, and every detector stays on the slab.
+        </p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-xs text-muted">
+                <th class="font-medium py-1.5 pe-3">
+                  Room
+                </th>
+                <th class="font-medium py-1.5 px-2 text-right">
+                  Band
+                </th>
+                <th class="font-medium py-1.5 px-2 text-right">
+                  Cove
+                </th>
+                <th class="font-medium py-1.5 ps-2 text-right">
+                  Lights
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-default">
+              <tr v-for="r in ceilingRooms" :key="r.id">
+                <td class="py-1.5 pe-3">
+                  <NuxtLink :to="`/floor-plan/${r.id}?view=ceiling`" class="text-primary hover:underline">
+                    {{ r.name }}
+                  </NuxtLink>
+                </td>
+                <td class="py-1.5 px-2 text-right tabular-num">
+                  {{ r.q.bandSqft }} sq ft
+                </td>
+                <td class="py-1.5 px-2 text-right tabular-num">
+                  {{ r.q.coveFt ? `${r.q.coveFt} ft` : '—' }}
+                </td>
+                <td class="py-1.5 ps-2 text-right tabular-num">
+                  {{ r.q.downlights }}
+                </td>
+              </tr>
+              <tr class="font-semibold text-highlighted">
+                <td class="py-1.5 pe-3">
+                  Total
+                </td>
+                <td class="py-1.5 px-2 text-right tabular-num">
+                  {{ ceilingTotal.bandSqft }} sq ft
+                </td>
+                <td class="py-1.5 px-2 text-right tabular-num">
+                  {{ ceilingTotal.coveFt }} ft
+                </td>
+                <td class="py-1.5 ps-2 text-right tabular-num">
+                  {{ ceilingTotal.downlights }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       <!-- 2. The rest — one-at-a-time accordions -->
       <h2 class="text-sm font-semibold text-muted uppercase tracking-wide mb-2">Before you sign anything</h2>

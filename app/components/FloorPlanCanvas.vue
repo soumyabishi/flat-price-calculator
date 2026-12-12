@@ -2,6 +2,7 @@
 // Canvas renderer for the Flat 06 typical floor plan.
 // Plan units: 1 unit = 10 mm, origin top-left, x → east, y → south.
 
+import type { CeilingDesign, CeilingLight } from '~/utils/ceiling'
 import type { InteriorItem, InteriorOption, InteriorPoint, PlanAc, PlanAcKind, PlanFireKind, PlanData, PlanWater, PlanElecPoint, PlanFire, PlanFirefighting, PlanText } from '~/types/floor-plan'
 
 const props = withDefaults(defineProps<{
@@ -23,7 +24,9 @@ const props = withDefaults(defineProps<{
   // room page: fit to this room, and show its switch points and clearances
   focus?: string | null
   highlight?: string | null
-}>(), { interiors: () => ({}), focus: null, highlight: null, selected: null, showDims: true, showFurniture: false, showContext: true, showComm: false, showElec: false, showFire: false, showFf: false, showAc: false, showWater: false, showLabels: true, units: 'ftin' })
+  // room page, ceiling view: the room's false ceiling drawn over a ghost of the furniture
+  ceiling?: CeilingDesign | null
+}>(), { interiors: () => ({}), focus: null, highlight: null, ceiling: null, selected: null, showDims: true, showFurniture: false, showContext: true, showComm: false, showElec: false, showFire: false, showFf: false, showAc: false, showWater: false, showLabels: true, units: 'ftin' })
 
 const emit = defineEmits<{ select: [id: string | null], hot: [id: string | null] }>()
 
@@ -362,7 +365,10 @@ function draw() {
     ctx.fill(paths.furnFill)
     ctx.restore()
   }
+  // ceiling view: the furniture stays as a faint guide to where the lights fall
+  if (props.ceiling) ctx.globalAlpha = 0.3
   for (const o of Object.values(props.interiors)) drawInteriorItems(ctx, o, px, p)
+  ctx.globalAlpha = 1
 
   // doors, windows, fixtures
   ctx.strokeStyle = p.line
@@ -427,6 +433,15 @@ function draw() {
     ctx.restore()
   }
 
+  // false ceiling: band, cove, heights, lights and the room's fans
+  if (props.ceiling) {
+    // neighbouring rooms' bands, faint, so open-plan bulkheads read across the rooms
+    ctx.globalAlpha = 0.45
+    for (const d of Object.values(CEILINGS)) if (d.room !== props.ceiling.room) drawCeiling(ctx, d, px, p, false)
+    ctx.globalAlpha = 1
+    drawCeiling(ctx, props.ceiling, px, p)
+  }
+
   // phone, TV, internet and intercom: conduit routes, junction box, outlets
   if (props.showComm && props.plan.comm) drawComm(ctx, px, p)
 
@@ -446,8 +461,220 @@ function draw() {
   if (props.showFf && props.plan.firefighting) drawFf(ctx, px, p)
 
   // room page: clearances and the switch points the layout keeps, moves or adds
-  const fo = props.focus ? props.interiors[props.focus] : null
+  const fo = props.focus && !props.ceiling ? props.interiors[props.focus] : null
   if (fo) drawInteriorMarks(ctx, fo, px, p)
+}
+
+// ---- false ceiling (reflected ceiling plan) ----
+const ceilR = (px: number) => Math.min(Math.max(7, 6.5 * px), 12 * px)
+let ceilHot: CeilingLight | null = null
+
+function heightTag(ctx: CanvasRenderingContext2D, t: string, x: number, y: number, px: number, col: string, p: ReturnType<typeof palette>, vertical = false) {
+  const fs = Math.min(Math.max(9 * px, 6), 13 * px)
+  ctx.save()
+  ctx.translate(x, y)
+  if (vertical) ctx.rotate(-Math.PI / 2)
+  ctx.font = `700 ${fs}px ${FONT}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const w = ctx.measureText(t).width + fs * 0.9
+  ctx.beginPath()
+  ctx.roundRect(-w / 2, -fs * 0.75, w, fs * 1.5, fs * 0.35)
+  ctx.fillStyle = p.bg
+  ctx.fill()
+  ctx.lineWidth = 1.2 * px
+  ctx.strokeStyle = col
+  ctx.stroke()
+  ctx.fillStyle = col
+  ctx.fillText(t, 0, fs * 0.05)
+  ctx.restore()
+}
+
+function drawCeiling(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number, p: ReturnType<typeof palette>, full = true) {
+  const dark = colorMode.value === 'dark'
+  const [x, y, w, h] = ceilingRect(props.plan, d)
+  const [ix, iy, iw, ih] = ceilingInner(props.plan, d)
+  const edges = ceilingEdges(props.plan, d)
+  ctx.save()
+  // band: the room minus the part left at the slab, tinted and hatched like a section through board
+  const band = new Path2D()
+  band.rect(x, y, w, h)
+  band.rect(ix, iy, iw, ih)
+  ctx.fillStyle = dark ? 'rgba(217,180,120,.16)' : 'rgba(180,140,80,.16)'
+  ctx.fill(band, 'evenodd')
+  ctx.save()
+  ctx.clip(band, 'evenodd')
+  ctx.beginPath()
+  const step = 9
+  for (let k = -h; k < w + h; k += step) {
+    ctx.moveTo(x + k, y)
+    ctx.lineTo(x + k - h, y + h)
+  }
+  ctx.strokeStyle = dark ? 'rgba(217,180,120,.28)' : 'rgba(161,98,7,.22)'
+  ctx.lineWidth = 0.8 * px
+  ctx.stroke()
+  ctx.restore()
+  // band edge: a firm line, the step down
+  ctx.strokeStyle = BAND_EDGE_COLOR
+  ctx.lineWidth = Math.max(1.6 * px, 1)
+  ctx.beginPath()
+  for (const e of edges) {
+    ctx.moveTo(...e.a)
+    ctx.lineTo(...e.b)
+  }
+  ctx.stroke()
+  // cove: an LED strip just inside the band's edge, glowing into the centre
+  if (d.cove) {
+    const off = 4 // ≈ 40 mm into the tray
+    const shift = { n: [0, off], s: [0, -off], w: [off, 0], e: [-off, 0] } as const
+    const seg = new Path2D()
+    for (const e of edges) {
+      const [dx, dy] = shift[e.side]
+      seg.moveTo(e.a[0] + dx, e.a[1] + dy)
+      seg.lineTo(e.b[0] + dx, e.b[1] + dy)
+    }
+    ctx.strokeStyle = COVE_COLOR + '40'
+    ctx.lineWidth = Math.max(10 * px, 7)
+    ctx.stroke(seg)
+    ctx.strokeStyle = COVE_COLOR
+    ctx.lineWidth = Math.max(2 * px, 1.4)
+    ctx.setLineDash([6 * px, 4 * px])
+    ctx.stroke(seg)
+    ctx.setLineDash([])
+  }
+  if (!full) {
+    ctx.restore()
+    return
+  }
+  // heights: the band on each side, the slab in the middle
+  const under = mmFtIn(bandUnderside(d))
+  const tagCol = dark ? '#fbbf24' : BAND_EDGE_COLOR
+  // things a tag must not cover: the lights, and the wall-mounted AC units and switches under the band
+  const avoid: [number, number][] = [
+    ...d.lights.map(l => [l.x, l.y] as [number, number]),
+    ...(props.plan.ac?.points ?? []).filter(a => a.room === d.room).map(a => [a.x, a.y] as [number, number]),
+  ]
+  for (const e of edges) {
+    const bw = (d.band[e.side] ?? 0) / 10
+    const out = { n: [0, -bw / 2], s: [0, bw / 2], w: [-bw / 2, 0], e: [bw / 2, 0] }[e.side]
+    // along the band, the spot farthest from its lights, so the tag never sits on one
+    let best = { t: 0.5, d: -1 }
+    for (let t = 0.15; t <= 0.85; t += 0.05) {
+      const qx = e.a[0] + (e.b[0] - e.a[0]) * t + out[0]!, qy = e.a[1] + (e.b[1] - e.a[1]) * t + out[1]!
+      const dd = Math.min(Infinity, ...avoid.map(([ax, ay]) => Math.hypot(ax - qx, ay - qy)))
+      if (dd > best.d) best = { t, d: dd }
+    }
+    const mx = e.a[0] + (e.b[0] - e.a[0]) * best.t + out[0]!, my = e.a[1] + (e.b[1] - e.a[1]) * best.t + out[1]!
+    heightTag(ctx, under, mx, my, px, tagCol, p, e.side === 'e' || e.side === 'w')
+  }
+  // slab height: the clearest spot in the centre, away from the fan, detectors and lights
+  {
+    const clear: [number, number][] = [
+      ...avoid,
+      ...(props.plan.elec?.points ?? []).filter(e => e.room === d.room && e.k === 'fan').map(e => [e.x, e.y] as [number, number]),
+      ...(props.plan.fire?.points ?? []).filter(f => f.room === d.room).map(f => [f.x, f.y] as [number, number]),
+    ]
+    let best = { x: ix + iw / 2, y: iy + ih / 2, d: -1 }
+    for (let u = 0.2; u <= 0.8; u += 0.1) {
+      for (let v = 0.12; v <= 0.88; v += 0.08) {
+        const qx = ix + iw * u, qy = iy + ih * v
+        const dd = Math.min(Infinity, ...clear.map(([cx, cy]) => Math.hypot(cx - qx, cy - qy)))
+        if (dd > best.d) best = { x: qx, y: qy, d: dd }
+      }
+    }
+    heightTag(ctx, mmFtIn(SLAB_MM), best.x, best.y, px, dark ? '#d4d4d4' : '#525252', p)
+  }
+  // fans hang from the slab
+  for (const e of props.plan.elec?.points ?? []) {
+    if (e.room !== d.room || e.k !== 'fan') continue
+    ctx.save()
+    drawElecPoint(ctx, e, px, p)
+    ctx.restore()
+  }
+  // lights
+  const r = ceilR(px)
+  for (const l of d.lights) {
+    const on = l === ceilHot || props.highlight === `ceil:${l.id}`
+    if (on) {
+      ctx.beginPath()
+      ctx.arc(l.x, l.y, r * 1.9, 0, Math.PI * 2)
+      ctx.fillStyle = COVE_COLOR + '55'
+      ctx.fill()
+    }
+    if (l.k === 'cap') {
+      ctx.strokeStyle = dark ? '#a3a3a3' : '#737373'
+      ctx.lineWidth = Math.max(1.8 * px, 1.2)
+      ctx.beginPath()
+      ctx.moveTo(l.x - r * 0.7, l.y - r * 0.7)
+      ctx.lineTo(l.x + r * 0.7, l.y + r * 0.7)
+      ctx.moveTo(l.x + r * 0.7, l.y - r * 0.7)
+      ctx.lineTo(l.x - r * 0.7, l.y + r * 0.7)
+      ctx.stroke()
+      continue
+    }
+    // soft pool of light
+    const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, r * 3)
+    g.addColorStop(0, COVE_COLOR + '55')
+    g.addColorStop(1, COVE_COLOR + '00')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(l.x, l.y, r * 3, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    if (l.k === 'surface') ctx.roundRect(l.x - r, l.y - r, 2 * r, 2 * r, r * 0.3)
+    else ctx.arc(l.x, l.y, r, 0, Math.PI * 2)
+    ctx.fillStyle = dark ? '#fef3c7' : '#fffbeb'
+    ctx.fill()
+    ctx.lineWidth = Math.max(1.6 * px, 1)
+    ctx.strokeStyle = BAND_EDGE_COLOR
+    ctx.stroke()
+    // downlight: a dot; spot: a dot with its aim; surface: a cross
+    ctx.fillStyle = BAND_EDGE_COLOR
+    ctx.strokeStyle = BAND_EDGE_COLOR
+    if (l.k === 'surface') {
+      ctx.beginPath()
+      ctx.moveTo(l.x - r * 0.55, l.y)
+      ctx.lineTo(l.x + r * 0.55, l.y)
+      ctx.moveTo(l.x, l.y - r * 0.55)
+      ctx.lineTo(l.x, l.y + r * 0.55)
+      ctx.stroke()
+    }
+    else {
+      ctx.beginPath()
+      ctx.arc(l.x, l.y, r * 0.35, 0, Math.PI * 2)
+      ctx.fill()
+      if (l.k === 'spot') {
+        ctx.beginPath()
+        ctx.arc(l.x, l.y, r * 0.7, -Math.PI / 4, Math.PI / 4)
+        ctx.stroke()
+      }
+    }
+  }
+  ctx.restore()
+}
+
+function ceilingAt(cx: number, cy: number) {
+  if (!props.ceiling) return null
+  const x = (cx - tx) / s
+  const y = (cy - ty) / s
+  const px = 1 / s
+  let best: { l: CeilingLight, d: number } | null = null
+  for (const l of props.ceiling.lights) {
+    const d = Math.hypot(l.x - x, l.y - y)
+    if (d < Math.max(ceilR(px) * 1.4, 10 * px) && (!best || d < best.d)) best = { l, d }
+  }
+  return best?.l ?? null
+}
+
+function ceilingTip(l: CeilingLight | null, cx: number, cy: number) {
+  if (l !== ceilHot) {
+    ceilHot = l
+    emit('hot', l ? `ceil:${l.id}` : null)
+    draw()
+  }
+  if (!l) return
+  const k = CEILING_LIGHT_KINDS[l.k]
+  tip.value = { x: cx, y: cy, title: `${l.id} · ${l.label}`, sub: l.note ?? k.hint, rows: [{ label: k.label, color: COVE_COLOR }] }
 }
 
 // draw a 24 × 24 even-odd icon path centred on (x, y) at `size` plan units
@@ -843,7 +1070,14 @@ function waterTip(w: WaterPoint | null, cx: number, cy: number) {
 
 // hover / tap: electrical symbols first, then fire & gas, sprinklers, ACs, plumbing
 function pointTip(cx: number, cy: number) {
-  const hit = interiorAt(cx, cy)
+  const cl = ceilingAt(cx, cy)
+  if (cl) {
+    for (const f of [elecTip, fireTip, ffTip, acTip, waterTip, interiorTip] as ((v: null, x: number, y: number) => void)[]) f(null, 0, 0)
+    ceilingTip(cl, cx, cy)
+    return
+  }
+  if (ceilHot) ceilingTip(null, cx, cy)
+  const hit = props.ceiling ? null : interiorAt(cx, cy)
   if (hit) {
     // elecTip(null) clears the tooltip, so set the interior one last
     for (const f of [elecTip, fireTip, ffTip, acTip, waterTip] as ((v: null, x: number, y: number) => void)[]) f(null, 0, 0)
@@ -2317,7 +2551,7 @@ onBeforeUnmount(() => ro?.disconnect())
 
 watch(() => [props.selected, props.showDims, props.showLabels, props.showComm, props.showElec, props.showFire, props.showFf, props.showAc, props.showWater, props.showFurniture, props.units, colorMode.value], draw)
 watch(() => [props.showContext, props.focus], fit)
-watch(() => [props.interiors, props.highlight], draw)
+watch(() => [props.interiors, props.highlight, props.ceiling], draw)
 watch(() => [props.showElec, props.showFire, props.showFf, props.showAc, props.showWater], () => {
   elecTip(null, 0, 0)
   fireTip(null, 0, 0)
