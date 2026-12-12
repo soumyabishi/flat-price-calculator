@@ -507,51 +507,88 @@ function drawCeiling(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number
   const [ix, iy, iw, ih] = ceilingInner(props.plan, d)
   const edges = ceilingEdges(props.plan, d)
   ctx.save()
-  // band: the room minus the part left at the slab, tinted and hatched like a section through board
+  const { pts: outline } = ceilingOutline(props.plan, d)
+  const runs = ceilingEdgeRuns(props.plan, d)
+  const raft = raftPts(d)
+  const poly = (path: Path2D, pts: [number, number][], close = true) => {
+    pts.forEach(([qx, qy], i) => (i ? path.lineTo(qx, qy) : path.moveTo(qx, qy)))
+    if (close) path.closePath()
+  }
+  const tint = dark ? 'rgba(217,180,120,.16)' : 'rgba(180,140,80,.16)'
+  const hatchCol = dark ? 'rgba(217,180,120,.28)' : 'rgba(161,98,7,.22)'
+  const hatch = (area: Path2D, rule: CanvasFillRule) => {
+    ctx.save()
+    ctx.clip(area, rule)
+    ctx.beginPath()
+    for (let k = -h; k < w + h; k += 9) {
+      ctx.moveTo(x + k, y)
+      ctx.lineTo(x + k - h, y + h)
+    }
+    ctx.strokeStyle = hatchCol
+    ctx.lineWidth = 0.8 * px
+    ctx.stroke()
+    ctx.restore()
+  }
+  // band: the room minus the opening (curved at its corners), tinted and hatched like a section through board
   const band = new Path2D()
   band.rect(x, y, w, h)
-  band.rect(ix, iy, iw, ih)
-  ctx.fillStyle = dark ? 'rgba(217,180,120,.16)' : 'rgba(180,140,80,.16)'
+  poly(band, outline)
+  ctx.fillStyle = tint
   ctx.fill(band, 'evenodd')
-  ctx.save()
-  ctx.clip(band, 'evenodd')
-  ctx.beginPath()
-  const step = 9
-  for (let k = -h; k < w + h; k += step) {
-    ctx.moveTo(x + k, y)
-    ctx.lineTo(x + k - h, y + h)
+  hatch(band, 'evenodd')
+  const opening = new Path2D()
+  poly(opening, outline)
+  // cove: an LED strip along the band's edge, glowing into the opening only
+  const coveLine = new Path2D()
+  for (const r of runs) poly(coveLine, r, false)
+  if (d.cove) {
+    ctx.save()
+    ctx.clip(opening)
+    ctx.strokeStyle = COVE_COLOR + '40'
+    ctx.lineWidth = Math.max(16 * px, 12)
+    ctx.stroke(coveLine)
+    ctx.restore()
   }
-  ctx.strokeStyle = dark ? 'rgba(217,180,120,.28)' : 'rgba(161,98,7,.22)'
-  ctx.lineWidth = 0.8 * px
-  ctx.stroke()
-  ctx.restore()
   // band edge: a firm line, the step down
   ctx.strokeStyle = BAND_EDGE_COLOR
   ctx.lineWidth = Math.max(1.6 * px, 1)
-  ctx.beginPath()
-  for (const e of edges) {
-    ctx.moveTo(...e.a)
-    ctx.lineTo(...e.b)
-  }
-  ctx.stroke()
-  // cove: an LED strip just inside the band's edge, glowing into the centre
+  ctx.stroke(coveLine)
   if (d.cove) {
-    const off = 4 // ≈ 40 mm into the tray
-    const shift = { n: [0, off], s: [0, -off], w: [off, 0], e: [-off, 0] } as const
-    const seg = new Path2D()
-    for (const e of edges) {
-      const [dx, dy] = shift[e.side]
-      seg.moveTo(e.a[0] + dx, e.a[1] + dy)
-      seg.lineTo(e.b[0] + dx, e.b[1] + dy)
-    }
-    ctx.strokeStyle = COVE_COLOR + '40'
-    ctx.lineWidth = Math.max(10 * px, 7)
-    ctx.stroke(seg)
+    ctx.save()
+    ctx.clip(opening)
+    ctx.strokeStyle = COVE_COLOR
+    ctx.lineWidth = Math.max(5 * px, 3)
+    ctx.setLineDash([6 * px, 4 * px])
+    ctx.stroke(coveLine)
+    ctx.setLineDash([])
+    ctx.restore()
+  }
+  // floating panel: an island at the band's height, its hidden LED glowing on the slab all round it
+  if (raft.length) {
+    const rp = new Path2D()
+    poly(rp, raft)
+    ctx.save()
+    const outside = new Path2D()
+    outside.rect(x, y, w, h)
+    poly(outside, raft)
+    ctx.clip(outside, 'evenodd')
+    ctx.strokeStyle = COVE_COLOR + '45'
+    ctx.lineWidth = Math.max(18 * px, 14)
+    ctx.stroke(rp)
+    ctx.restore()
+    ctx.fillStyle = dark ? 'rgba(217,180,120,.24)' : 'rgba(180,140,80,.22)'
+    ctx.fill(rp)
+    hatch(rp, 'nonzero')
+    ctx.strokeStyle = BAND_EDGE_COLOR
+    ctx.lineWidth = Math.max(1.6 * px, 1)
+    ctx.stroke(rp)
+    ctx.save()
     ctx.strokeStyle = COVE_COLOR
     ctx.lineWidth = Math.max(2 * px, 1.4)
     ctx.setLineDash([6 * px, 4 * px])
-    ctx.stroke(seg)
+    ctx.stroke(rp)
     ctx.setLineDash([])
+    ctx.restore()
   }
   // heights: the band on each side, the slab in the middle
   const under = mmFtIn(bandUnderside(d))
@@ -582,14 +619,21 @@ function drawCeiling(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number
       ...(props.plan.fire?.points ?? []).filter(f => f.room === d.room).map(f => [f.x, f.y] as [number, number]),
     ]
     let best = { x: ix + iw / 2, y: iy + ih / 2, d: -1 }
+    const rr = d.raft?.rect
+    const onRaft = (qx: number, qy: number) => !!rr && qx > rr[0] - 14 && qx < rr[0] + rr[2] + 14 && qy > rr[1] - 14 && qy < rr[1] + rr[3] + 14
     for (let u = 0.2; u <= 0.8; u += 0.1) {
       for (let v = 0.12; v <= 0.88; v += 0.08) {
         const qx = ix + iw * u, qy = iy + ih * v
+        if (onRaft(qx, qy)) continue
         const dd = Math.min(Infinity, ...clear.map(([cx, cy]) => Math.hypot(cx - qx, cy - qy)))
         if (dd > best.d) best = { x: qx, y: qy, d: dd }
       }
     }
     heightTag(ctx, mmFtIn(SLAB_MM), best.x, best.y, px, dark ? '#d4d4d4' : '#525252', p)
+  }
+  if (d.raft) {
+    const [rx, ry, rw] = d.raft.rect
+    heightTag(ctx, `floating ${under}`, rx + rw / 2, ry + 9, px, tagCol, p)
   }
   // fans hang from the slab
   for (const e of props.plan.elec?.points ?? []) {

@@ -65,15 +65,43 @@ function clip([x, y, w, h]: number[], [x0, y0, x1, y1]: [number, number, number,
   return c > a && d > b ? [a, b, c - a, d - b] : null
 }
 
-function bandRectsOf(d: CeilingDesign) {
-  const [x, y, w, h] = ceilingRect(props.plan, d)
-  const n = (d.band.n ?? 0) / 10, s = (d.band.s ?? 0) / 10, e = (d.band.e ?? 0) / 10, ww = (d.band.w ?? 0) / 10
-  const out: number[][] = []
-  if (n) out.push([x, y, w, n])
-  if (s) out.push([x, y + h - s, w, s])
-  if (ww) out.push([x, y + n, ww, h - n - s])
-  if (e) out.push([x + w - e, y + n, e, h - n - s])
-  return out
+const v2 = ([x, y]: [number, number]) => new THREE.Vector2(M(x), M(y))
+function centroid(pts: [number, number][]): [number, number] {
+  const n = pts.length || 1
+  return [pts.reduce((t, q) => t + q[0], 0) / n, pts.reduce((t, q) => t + q[1], 0) / n]
+}
+// unit normal of segment a→b (plan units in, metres-agnostic) pointing towards (cx, cy)
+function inward(a: [number, number], b: [number, number], cx: number, cy: number): [number, number] {
+  const dx = b[0] - a[0], dy = b[1] - a[1]
+  const l = Math.hypot(dx, dy) || 1
+  let n: [number, number] = [-dy / l, dx / l]
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2
+  if ((cx - mx) * n[0] + (cy - my) * n[1] < 0) n = [-n[0], -n[1]]
+  return n
+}
+// a flat shape (plan coordinates) made solid between heights y0 and y1
+function slabOf(shape: THREE.Shape, y0: number, y1: number, m: THREE.Material) {
+  const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: false, curveSegments: 12 }), m)
+  mesh.rotation.x = Math.PI / 2
+  mesh.position.y = y1
+  scene!.add(mesh)
+  return mesh
+}
+// turn an area light to shine straight up, its length along a→b (a light faces down its local −z)
+function faceUp(lt: THREE.RectAreaLight, a: [number, number], b: [number, number]) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+  const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l
+  const basis = new THREE.Matrix4().makeBasis(new THREE.Vector3(ux, 0, uz), new THREE.Vector3(-uz, 0, ux), new THREE.Vector3(0, -1, 0))
+  lt.quaternion.setFromRotationMatrix(basis)
+}
+// a glowing LED strip along a→b, nudged 3 cm along n
+function strip(a: [number, number], b: [number, number], n: [number, number], y: number) {
+  const len = M(Math.hypot(b[0] - a[0], b[1] - a[1]))
+  if (len < 0.005) return
+  const g = new THREE.MeshStandardMaterial({ color: '#fff1d6', emissive: '#ffb347', emissiveIntensity: 2 })
+  glows.push(g)
+  const mesh = box(len + 0.01, 0.012, 0.025, g, M((a[0] + b[0]) / 2) + n[0] * 0.03, y, M((a[1] + b[1]) / 2) + n[1] * 0.03)
+  mesh.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0])
 }
 
 // ---- building the room ----
@@ -106,30 +134,54 @@ function build() {
     const own = d.room === props.design.room
     const under = bandUnderside(d) / 1000
     const drop = SLAB - under
-    for (const r of bandRectsOf(d)) {
-      const c = clip(r, ext)
-      if (!c) continue
-      const [x, y, w, h] = c as [number, number, number, number]
-      box(M(w), drop, M(h), MAT.band, M(x + w / 2), under + drop / 2, M(y + h / 2))
-    }
-    // cove: LEDs on top of the band's inner lip wash the slab with light
+    const [rx, ry, rw, rh] = ceilingRect(props.plan, d)
+    if (rx + rw < ex0 || rx > ex1 || ry + rh < ey0 || ry > ey1) continue
+    const { pts: outline, seg } = ceilingOutline(props.plan, d)
+    // band: the room's ceiling with the opening cut out, curved corners and all
+    const shape = new THREE.Shape(([[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]] as [number, number][]).map(v2))
+    shape.holes.push(new THREE.Path(outline.map(v2)))
+    slabOf(shape, under, SLAB, MAT.band)
+    // cove: LEDs on top of the band's inner lip wash the slab with light; a strip follows every band edge
     if (d.cove) {
-      for (const e of ceilingEdges(props.plan, d)) {
-        const mx = (e.a[0] + e.b[0]) / 2, my = (e.a[1] + e.b[1]) / 2
-        if (mx < ex0 || mx > ex1 || my < ey0 || my > ey1) continue
-        const len = M(Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]))
-        const into = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[e.side] as [number, number]
-        const horiz = e.side === 'n' || e.side === 's'
-        const px = M(mx) + into[0] * 0.04, pz = M(my) + into[1] * 0.04
-        const lt = new THREE.RectAreaLight('#ffc477', own ? 9 : 6, horiz ? len : 0.05, horiz ? 0.05 : len)
-        lt.position.set(px - into[0] * 0.08, under + 0.02, pz - into[1] * 0.08)
-        lt.lookAt(px - into[0] * 0.08, SLAB, pz - into[1] * 0.08)
+      const [cx, cy] = centroid(outline)
+      for (let i = 0; i < outline.length; i++) {
+        const k = seg[i]!
+        if (!segIsBand(d, k)) continue
+        const a = outline[i]!, b = outline[(i + 1) % outline.length]!
+        const n = inward(a, b, cx, cy)
+        strip(a, b, n, under + 0.01)
+        if (k === 'arc') continue
+        const len = M(Math.hypot(b[0] - a[0], b[1] - a[1]))
+        const mx = M((a[0] + b[0]) / 2) + n[0] * 0.04, mz = M((a[1] + b[1]) / 2) + n[1] * 0.04
+        const lt = new THREE.RectAreaLight('#ffc477', own ? 9 : 6, len, 0.05)
+        lt.position.set(mx, under + 0.02, mz)
+        faceUp(lt, a, b)
         scene!.add(lt)
         lamps.push(lt)
-        // the strip itself, just visible past the lip
-        const g = new THREE.MeshStandardMaterial({ color: '#fff1d6', emissive: '#ffb347', emissiveIntensity: 2 })
-        glows.push(g)
-        box(horiz ? len : 0.025, 0.012, horiz ? 0.025 : len, g, px - into[0] * 0.06, under + 0.01, pz - into[1] * 0.06)
+      }
+    }
+    // floating panel: an island at the band's height, LED strip on its top edges glowing on the slab all round
+    if (d.raft) {
+      const thick = RAFT_THICK_MM / 1000
+      const rp = raftPts(d)
+      slabOf(new THREE.Shape(rp.map(v2)), under, under + thick, MAT.band)
+      const [x, y, w, h] = d.raft.rect
+      const r = RAFT_RADIUS_MM / 10
+      const sides: [[number, number], [number, number]][] = [
+        [[x + r, y], [x + w - r, y]], [[x + w, y + r], [x + w, y + h - r]],
+        [[x + w - r, y + h], [x + r, y + h]], [[x, y + h - r], [x, y + r]],
+      ]
+      const [cx, cy] = [x + w / 2, y + h / 2]
+      for (const [a, b] of sides) {
+        const n = inward(a, b, cx, cy)
+        strip(a, b, [n[0] * 1.6, n[1] * 1.6], under + thick + 0.008) // set back on top: hidden from below, only its glow shows
+        if (!own) continue
+        const len = M(Math.hypot(b[0] - a[0], b[1] - a[1]))
+        const lt = new THREE.RectAreaLight('#ffc477', 10, len, 0.05)
+        lt.position.set(M((a[0] + b[0]) / 2) + n[0] * 0.05, under + thick + 0.02, M((a[1] + b[1]) / 2) + n[1] * 0.05)
+        faceUp(lt, a, b)
+        scene!.add(lt)
+        lamps.push(lt)
       }
     }
     // downlights and surface lights

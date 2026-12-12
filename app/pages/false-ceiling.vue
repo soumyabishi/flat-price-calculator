@@ -31,7 +31,7 @@ const ceilingRooms = computed(() => Object.values(CEILINGS).map(d => ({
   q: ceilingQuantities(plan, d),
 })))
 const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
-  bandSqft: t.bandSqft + r.q.bandSqft,
+  bandSqft: t.bandSqft + r.q.bandSqft + r.q.raftSqft,
   coveFt: t.coveFt + r.q.coveFt,
   downlights: t.downlights + r.q.downlights,
 }), { bandSqft: 0, coveFt: 0, downlights: 0 }))
@@ -191,7 +191,7 @@ const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
           </h2>
         </div>
         <p class="text-sm text-muted mb-3">
-          A 2'0" band dropped 6" (underside at {{ mmFtIn(SLAB_MM - 150) }}) with a cove light, the centre left at the {{ mmFtIn(SLAB_MM) }} slab. No band on any sprinkler wall, and every detector stays on the slab.
+          A 2'0" band dropped 6" (underside at {{ mmFtIn(SLAB_MM - 150) }}) with a cove light and curved corners, the centre left at the {{ mmFtIn(SLAB_MM) }} slab, and a floating panel where one fits. No band on any sprinkler wall, and every detector stays on the slab.
         </p>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
@@ -201,7 +201,7 @@ const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
                   Room
                 </th>
                 <th class="font-medium py-1.5 px-2 text-right">
-                  Band
+                  Board
                 </th>
                 <th class="font-medium py-1.5 px-2 text-right">
                   Cove
@@ -219,7 +219,7 @@ const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
                   </NuxtLink>
                 </td>
                 <td class="py-1.5 px-2 text-right tabular-num">
-                  {{ r.q.bandSqft }} sq ft
+                  {{ r.q.bandSqft + r.q.raftSqft }} sq ft
                 </td>
                 <td class="py-1.5 px-2 text-right tabular-num">
                   {{ r.q.coveFt ? `${r.q.coveFt} ft` : '—' }}

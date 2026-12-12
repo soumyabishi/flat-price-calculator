@@ -7,6 +7,11 @@
 //   · a wall whose joinery already runs to the slab (Bedroom 3's wardrobe), because loft shutters that open above
 //     the band's underside would hit it.
 // Smoke and heat detectors all fall in the part left at the slab, so they stay where the builder put them.
+//
+// Where two band sides meet, the opening's corner is curved (CORNER_MM radius). Where there's room, a floating
+// panel hangs in the opening: a gypsum island at the band's height with an LED strip hidden on its top edges,
+// so it seems to float in its own glow. It keeps 4'0" from the sprinkler wall (the spray throws across the room
+// just under the ceiling), 1'0" from detectors and from the band, and the fan's downrod passes through it.
 import type { PlanData } from '~/types/floor-plan'
 
 export type CeilSide = 'n' | 's' | 'e' | 'w'
@@ -21,6 +26,12 @@ export interface CeilingLight {
   note?: string
 }
 
+// floating panel: a rounded rectangle in plan units, hung at the band's height
+export interface CeilingRaft {
+  rect: [number, number, number, number]
+  label: string // what it floats over
+}
+
 export interface CeilingDesign {
   room: string
   title: string
@@ -32,11 +43,19 @@ export interface CeilingDesign {
   cove: boolean // LED strip in a cove along the band's inner edge
   lights: CeilingLight[]
   notes: string[]
+  raft?: CeilingRaft
+  noRaft?: string // why this room has no floating panel
 }
 
 export const SLAB_MM = 2921 // 9'7", measured on site
 export const FAN_SWEEP_MM = 1200 // 48" ceiling fans
 export const AC_GAP_MM = 150 // free space a split AC needs above it to draw air in
+export const FAN_DROP_MM = 380 // slab to fan blades with the usual 12" downrod
+export const CORNER_MM = 300 // radius of the curved corners where two band sides meet
+export const RAFT_RADIUS_MM = 225 // corner radius of a floating panel
+export const RAFT_THICK_MM = 100 // floating panel: board on a frame, its LED strip on top
+export const RAFT_SPRINKLER_MM = 1200 // keep a floating panel this far from the sprinkler wall
+export const RAFT_CLEAR_MM = 300 // …and this far from detectors and the band's edge
 
 export const SIDE_NAME: Record<CeilSide, string> = { n: 'North', s: 'South', e: 'East', w: 'West' }
 
@@ -75,6 +94,7 @@ export const CEILINGS: Record<string, CeilingDesign> = {
       { id: 'D5', k: 'down', x: 180, y: 337.5, label: 'South-wall downlight', note: 'Kept clear of the AC' },
       { id: 'D6', k: 'down', x: 435, y: 337.5, label: 'South-wall downlight', note: 'Kept clear of the AC' },
     ],
+    noRaft: 'The sprinkler is on the bed-head wall and sprays across the bed: a floating panel over it would block the spray.',
     notes: [
       'The wardrobe loft finishes against the band\'s underside (9\'1"), not the slab: no gap to fill above it.',
       'Leave a 6" (150 mm) curtain pocket in the west band, in front of the window, so the track hides in the ceiling.',
@@ -101,6 +121,7 @@ export const CEILINGS: Record<string, CeilingDesign> = {
       { id: 'D4', k: 'down', x: 205, y: 1051.5, label: 'Bedside downlight, west', note: 'Over the dresser side, not over the pillow' },
       { id: 'D5', k: 'down', x: 420, y: 1051.5, label: 'Bedside downlight, east', note: 'Over the bedside, not over the pillow' },
     ],
+    raft: { rect: [250, 870, 150, 120], label: 'over the bed' },
     notes: [
       'The wardrobe and open shelves finish against the band\'s underside (9\'1").',
       'Leave a 6" (150 mm) curtain pocket in the west band, in front of the window.',
@@ -127,6 +148,7 @@ export const CEILINGS: Record<string, CeilingDesign> = {
       { id: 'D3', k: 'down', x: 1120, y: 453, label: 'Desk downlight', note: 'Beside the AC, over the desk' },
       { id: 'D4', k: 'down', x: 930, y: 453, label: 'Downlight by the door' },
     ],
+    raft: { rect: [1010, 175, 95, 165], label: 'over the bed' },
     notes: [
       'The wardrobe stays exactly as drawn: the ceiling starts at its front face.',
       'TV wall (west) has no band: the TV back-light (point 32) gives the soft light there.',
@@ -152,6 +174,7 @@ export const CEILINGS: Record<string, CeilingDesign> = {
       { id: 'D4', k: 'down', x: 650, y: 354, label: 'Bulkhead downlight' },
       { id: 'D5', k: 'down', x: 790, y: 354, label: 'Bulkhead downlight' },
     ],
+    raft: { rect: [630, 125, 85, 165], label: 'over the sofa and coffee table' },
     notes: [
       'The TV wall has no band: the glass display\'s LED and the wall light by the TV light it instead.',
     ],
@@ -176,6 +199,7 @@ export const CEILINGS: Record<string, CeilingDesign> = {
       { id: 'C1', k: 'surface', x: 544.4, y: 547.6, label: 'Ceiling light 21 (west)', note: 'Existing point: slim surface panel over the wash-basin side' },
       { id: 'C2', k: 'surface', x: 784.4, y: 547.6, label: 'Ceiling light 21 (east)', note: 'Existing point: slim surface panel' },
     ],
+    raft: { rect: [590, 490, 170, 120], label: 'over the dining table' },
     notes: [
       'The dining table sits under the fan, so there\'s no pendant over it.',
       'Drawing, dining and living read as three ceilings: the 9\'7" centres are split by 9\'1" bulkheads.',
@@ -202,6 +226,7 @@ export const CEILINGS: Record<string, CeilingDesign> = {
       { id: 'X1', k: 'cap', x: 605, y: 824, label: 'Ceiling light 22 (west)', note: 'Sits on the band\'s edge: cap it, its circuit feeds the cove and downlights' },
       { id: 'X2', k: 'cap', x: 805, y: 824, label: 'Ceiling light 22 (east)', note: 'Cap it: the cove and downlights replace it' },
     ],
+    raft: { rect: [630, 787, 110, 105], label: 'over the seating' },
     notes: [
       'The south band is narrow (1\'0") so it doesn\'t crowd the smoke detector.',
       'The curtain track goes inside the south band\'s pocket, so the curtains hang straight from the ceiling.',
@@ -225,6 +250,7 @@ export const CEILINGS: Record<string, CeilingDesign> = {
       { id: 'D2', k: 'down', x: 1151.5, y: 880, label: 'Counter downlight, south', note: 'Clear of the chimney hood' },
       { id: 'D3', k: 'down', x: 1040, y: 889, label: 'Sink downlight', note: '450 mm off the wall' },
     ],
+    noRaft: 'A floating panel\'s open top collects grease and dust over the hob.',
     notes: [
       'Use moisture-resistant (MR, green) gypsum board in the kitchen.',
       'No cove here: an open cove collects grease and dust over the hob.',
@@ -260,6 +286,96 @@ export function ceilingEdges(plan: PlanData, d: CeilingDesign): { side: CeilSide
   return out
 }
 
+// the opening's outline, curved where two band sides meet. seg[i] says what the edge from pts[i] to pts[i+1]
+// runs along: a side of the room (a band edge if that side has a band, else the wall) or a curved corner.
+export type OutlineSeg = CeilSide | 'arc'
+export function ceilingOutline(plan: PlanData, d: CeilingDesign): { pts: [number, number][], seg: OutlineSeg[] } {
+  const [x, y, w, h] = ceilingInner(plan, d)
+  const x1 = x + w, y1 = y + h
+  const r = Math.min(CORNER_MM / 10, w / 2, h / 2)
+  const pts: [number, number][] = []
+  const seg: OutlineSeg[] = []
+  // corners clockwise (y down), each with the arc centre, its sweep and the side that follows it
+  const corners: { a: CeilSide, b: CeilSide, cx: number, cy: number, px: number, py: number, from: number, next: CeilSide }[] = [
+    { a: 'w', b: 'n', cx: x + r, cy: y + r, px: x, py: y, from: Math.PI, next: 'n' },
+    { a: 'n', b: 'e', cx: x1 - r, cy: y + r, px: x1, py: y, from: -Math.PI / 2, next: 'e' },
+    { a: 'e', b: 's', cx: x1 - r, cy: y1 - r, px: x1, py: y1, from: 0, next: 's' },
+    { a: 's', b: 'w', cx: x + r, cy: y1 - r, px: x, py: y1, from: Math.PI / 2, next: 'w' },
+  ]
+  const STEPS = 8
+  for (const c of corners) {
+    if (d.band[c.a] && d.band[c.b] && r > 0) {
+      for (let i = 0; i <= STEPS; i++) {
+        const t = c.from + (Math.PI / 2) * (i / STEPS)
+        pts.push([c.cx + r * Math.cos(t), c.cy + r * Math.sin(t)])
+        seg.push(i < STEPS ? 'arc' : c.next)
+      }
+    }
+    else {
+      pts.push([c.px, c.py])
+      seg.push(c.next)
+    }
+  }
+  return { pts, seg }
+}
+export const segIsBand = (d: CeilingDesign, k: OutlineSeg) => k === 'arc' || !!d.band[k]
+
+// the band edge as runs of connected points: where the cove and the step line go
+export function ceilingEdgeRuns(plan: PlanData, d: CeilingDesign): [number, number][][] {
+  const { pts, seg } = ceilingOutline(plan, d)
+  const n = pts.length
+  // start just after a wall segment, so a run never wraps round the start
+  const start = seg.findIndex(k => !segIsBand(d, k))
+  if (start < 0) return [[...pts, pts[0]!]]
+  const runs: [number, number][][] = []
+  let cur: [number, number][] = []
+  for (let k = 1; k <= n; k++) {
+    const i = (start + k) % n
+    if (segIsBand(d, seg[i]!)) {
+      if (!cur.length) cur.push(pts[i]!)
+      cur.push(pts[(i + 1) % n]!)
+    }
+    else if (cur.length) {
+      runs.push(cur)
+      cur = []
+    }
+  }
+  if (cur.length) runs.push(cur)
+  return runs
+}
+
+// a rounded rectangle as a polygon (plan units)
+export function roundRectPts([x, y, w, h]: [number, number, number, number], radius: number): [number, number][] {
+  const r = Math.min(radius, w / 2, h / 2)
+  const out: [number, number][] = []
+  const cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]] as const
+  for (const [cx, cy, from] of cs) {
+    for (let i = 0; i <= 6; i++) {
+      const t = from + (Math.PI / 2) * (i / 6)
+      out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)])
+    }
+  }
+  return out
+}
+export const raftPts = (d: CeilingDesign) => (d.raft ? roundRectPts(d.raft.rect, RAFT_RADIUS_MM / 10) : [])
+
+function polyArea(pts: [number, number][]) {
+  let a = 0
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i]!, [x1, y1] = pts[(i + 1) % pts.length]!
+    a += x0 * y1 - x1 * y0
+  }
+  return Math.abs(a) / 2
+}
+function polyLength(pts: [number, number][], closed = false) {
+  let l = 0
+  for (let i = 1; i < pts.length + (closed ? 1 : 0); i++) {
+    const [x0, y0] = pts[i - 1]!, [x1, y1] = pts[i % pts.length]!
+    l += Math.hypot(x1 - x0, y1 - y0)
+  }
+  return l
+}
+
 // ---- heights and quantities ----
 
 export function mmFtIn(mm: number) {
@@ -276,12 +392,17 @@ const SQFT = 92903.04 // mm² in a square foot
 
 export function ceilingQuantities(plan: PlanData, d: CeilingDesign) {
   const [, , w, h] = ceilingRect(plan, d)
-  const [, , iw, ih] = ceilingInner(plan, d)
-  const bandSqft = ((w * h - iw * ih) * 100) / SQFT
-  const slabSqft = (iw * ih * 100) / SQFT
-  const coveFt = d.cove ? ceilingEdges(plan, d).reduce((t, e) => t + Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) * 10, 0) / 304.8 : 0
+  const open = polyArea(ceilingOutline(plan, d).pts)
+  const raft = raftPts(d)
+  const raftArea = raft.length ? polyArea(raft) : 0
+  const bandSqft = ((w * h - open) * 100) / SQFT
+  const raftSqft = (raftArea * 100) / SQFT
+  const slabSqft = ((open - raftArea) * 100) / SQFT
+  const bandCove = d.cove ? ceilingEdgeRuns(plan, d).reduce((t, r) => t + polyLength(r), 0) : 0
+  const raftCove = raft.length ? polyLength(raft, true) : 0
+  const coveFt = ((bandCove + raftCove) * 10) / 304.8
   const downlights = d.lights.filter(l => l.k === 'down' || l.k === 'spot').length
-  return { bandSqft: Math.round(bandSqft), slabSqft: Math.round(slabSqft), coveFt: Math.round(coveFt), downlights }
+  return { bandSqft: Math.round(bandSqft), raftSqft: Math.round(raftSqft), slabSqft: Math.round(slabSqft), coveFt: Math.round(coveFt), downlights }
 }
 
 // ---- checks against the services already in the room ----
@@ -309,9 +430,12 @@ function bandRects(plan: PlanData) {
     if (s) out.push([x, y + h - s, w, s])
     if (ww) out.push([x, y, ww, h])
     if (e) out.push([x + w - e, y, e, h])
+    if (d.raft) out.push(d.raft.rect)
   }
   return out
 }
+
+const inRaft = (d: CeilingDesign, x: number, y: number) => !!d.raft && x > d.raft.rect[0] && x < d.raft.rect[0] + d.raft.rect[2] && y > d.raft.rect[1] && y < d.raft.rect[1] + d.raft.rect[3]
 
 const mmText = (units: number) => `${mmFtIn(units * 10)} (${Math.round(units * 10)} mm)`
 
@@ -327,7 +451,7 @@ export function ceilingChecks(plan: PlanData, d: CeilingDesign): CeilingCheck[] 
     const dist = Math.min(...bands.map(b => rectDist(f.x, f.y, b)))
     if (dist === 0) out.push({ level: 'warn', title: `${name} is under the band`, text: 'It has to come down onto the band: ask the fire alarm contractor to extend its wiring before the board is closed.' })
     else if (dist < 30) out.push({ level: 'warn', title: `${name} is close to the band`, text: `Only ${mmText(dist)} from the band's edge. Keep it at least 1'0" (300 mm) away so smoke isn't held back by the step.` })
-    else out.push({ level: 'ok', title: `${name} stays where it is`, text: `On the slab, ${mmText(dist)} from the nearest band. No shifting needed.` })
+    else out.push({ level: 'ok', title: `${name} stays where it is`, text: `On the slab, ${mmText(dist)} from the nearest band or floating panel. No shifting needed.` })
   }
 
   // sprinklers: the band must not run along their wall
@@ -354,7 +478,28 @@ export function ceilingChecks(plan: PlanData, d: CeilingDesign): CeilingCheck[] 
     if (e.room !== d.room || e.k !== 'fan') continue
     const near = d.lights.filter(l => l.k !== 'cap' && Math.hypot(l.x - e.x, l.y - e.y) < sweep)
     if (near.length) out.push({ level: 'warn', title: `Light${near.length > 1 ? 's' : ''} inside fan ${e.pt}'s sweep`, text: `${near.map(l => l.id).join(', ')} will flicker as the blades pass under ${near.length > 1 ? 'them' : 'it'}. Move ${near.length > 1 ? 'them' : 'it'} at least ${mmFtIn(FAN_SWEEP_MM / 2 + 150)} from the fan's centre.` })
-    else out.push({ level: 'ok', title: `Fan ${e.pt} stays on the slab`, text: `It hangs from the existing slab hook with its usual downrod, and no light is inside its sweep.` })
+    else if (!inRaft(d, e.x, e.y)) out.push({ level: 'ok', title: `Fan ${e.pt} stays on the slab`, text: `It hangs from the existing slab hook with its usual downrod, and no light is inside its sweep.` })
+  }
+
+  // floating panel: clear of the sprinkler's spray, the detectors and the band; the fan passes through it
+  if (d.raft) {
+    const rr = d.raft.rect
+    for (const f of plan.firefighting?.points ?? []) {
+      if (f.room !== d.room || f.k !== 'sprinkler' || !f.side) continue
+      const [x, y, w, h] = rr
+      const gap = { w: x - f.x, e: f.x - (x + w), n: y - f.y, s: f.y - (y + h) }[f.side]
+      if (gap * 10 < RAFT_SPRINKLER_MM) out.push({ level: 'warn', title: 'Floating panel is close to the sprinkler wall', text: `Only ${mmText(gap)} away: it may block the spray. Keep it ${mmFtIn(RAFT_SPRINKLER_MM)} away.` })
+      else out.push({ level: 'info', title: 'Floating panel is clear of the sprinkler wall', text: `${mmText(gap)} from it. The spray throws across the room just under the ceiling, so ask the fire contractor to confirm the panel doesn't block it.` })
+    }
+    for (const f of plan.fire?.points ?? []) {
+      if (f.room !== d.room || (f.k !== 'smoke' && f.k !== 'heat')) continue
+      const dist = rectDist(f.x, f.y, rr)
+      if (dist * 10 < RAFT_CLEAR_MM) out.push({ level: 'warn', title: 'Floating panel crowds the detector', text: `Only ${mmText(dist)} away. Keep it ${mmFtIn(RAFT_CLEAR_MM)} clear so smoke reaches the detector.` })
+    }
+    for (const e of plan.elec?.points ?? []) {
+      if (e.room !== d.room || e.k !== 'fan') continue
+      if (inRaft(d, e.x, e.y)) out.push({ level: 'info', title: `Fan ${e.pt} hangs through the floating panel`, text: `Its downrod passes through a hole in the panel to the slab hook. With the usual 12" downrod the blades sit about ${mmFtIn(bandUnderside(d) - (SLAB_MM - FAN_DROP_MM))} below the panel.` })
+    }
   }
 
   // lights that land on the band's edge
