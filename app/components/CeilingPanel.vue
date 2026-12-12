@@ -8,18 +8,17 @@ const props = defineProps<{ plan: PlanData, design: CeilingDesign, in3d?: boolea
 const hot = defineModel<string | null>('hot', { default: null })
 
 const SIDES: CeilSide[] = ['n', 'e', 's', 'w']
-const walls = computed(() => SIDES.map(k => ({ k, name: SIDE_NAME[k], mm: props.design.band[k] ?? 0, why: props.design.why[k] })))
+const walls = computed(() => SIDES.map((k) => {
+  const mm = props.design.band[k] ?? 0
+  const slot = props.design.slot?.[k] ?? 0
+  const head = mm
+    ? `${mmFtIn(mm)} strip${slot ? ` · ${mmFtIn(slot)} glowing slot` : ', closed'}`
+    : props.design.wash?.includes(k) ? 'No strip · wall-wash profile' : 'No strip'
+  return { k, name: SIDE_NAME[k], mm, lit: !!(slot || props.design.wash?.includes(k)), head, why: props.design.why[k] }
+}))
 const checks = computed(() => ceilingChecks(props.plan, props.design))
 const qty = computed(() => ceilingQuantities(props.plan, props.design))
-// rounded where two band sides meet
-const curved = computed(() => {
-  const b = props.design.band
-  return (!!b.n && (!!b.e || !!b.w)) || (!!b.s && (!!b.e || !!b.w))
-})
-const raftSize = computed(() => {
-  const r = props.design.raft?.rect
-  return r ? `${mmFtIn(r[2] * 10)} × ${mmFtIn(r[3] * 10)}` : ''
-})
+const linear = computed(() => props.design.lights.some(l => l.k === 'linear'))
 const LEVEL = {
   ok: { icon: 'i-ph-check-circle-fill', color: 'text-success' },
   warn: { icon: 'i-ph-warning-fill', color: 'text-warning' },
@@ -34,7 +33,7 @@ const LEVEL = {
         What you're seeing
       </p>
       <p class="mt-1 text-xs text-muted">
-        The room from below, as you'd see it standing or lying on the bed. The white strip lower along the walls is the band at {{ mmFtIn(bandUnderside(design)) }}; the glowing centre is the slab at {{ mmFtIn(SLAB_MM) }}, lit by the cove<template v-if="design.raft">; the island in the middle is the floating panel, at the band's height</template>. Drag to look around.
+        The room as you'd see it standing or lying on the bed. The flat ceiling is the painted slab at {{ mmFtIn(SLAB_MM) }}; the narrow strip along the walls drops to {{ mmFtIn(bandUnderside(design)) }}, and the glow running down the walls comes from the LED in its slot. The black lines are the linear lights. Drag to look around.
       </p>
     </section>
     <section v-else class="p-3">
@@ -46,19 +45,19 @@ const LEVEL = {
       </p>
       <ul class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
         <li class="flex items-center gap-2">
-          <span class="size-4 shrink-0 rounded-sm ring ring-amber-700/60 key-band" />Lowered band, {{ mmFtIn(bandUnderside(design)) }}
+          <span class="size-4 shrink-0 rounded-sm ring ring-amber-700/60 key-band" />Strip, {{ mmFtIn(bandUnderside(design)) }}
         </li>
         <li class="flex items-center gap-2">
           <span class="size-4 shrink-0 rounded-sm ring ring-default bg-default" />Slab, {{ mmFtIn(SLAB_MM) }}
         </li>
-        <li v-if="design.raft" class="flex items-center gap-2">
-          <span class="size-4 shrink-0 rounded ring-2 ring-amber-500/60 key-band" />Floating panel, {{ mmFtIn(bandUnderside(design)) }}
-        </li>
         <li v-if="design.cove" class="flex items-center gap-2">
-          <span class="w-4 shrink-0 border-t-2 border-dashed border-amber-500" />Cove light (LED strip)
+          <span class="w-4 h-1.5 shrink-0 rounded-sm bg-amber-500" />Glowing wall slot
         </li>
-        <li class="flex items-center gap-2">
-          <span class="size-3.5 shrink-0 rounded-full bg-amber-50 ring-2 ring-amber-700 grid place-items-center"><span class="size-1.5 rounded-full bg-amber-700" /></span>Downlight
+        <li v-if="design.wash?.length" class="flex items-center gap-2">
+          <span class="w-4 shrink-0 border-t-2 border-dashed border-amber-500" />Wall-wash profile
+        </li>
+        <li v-if="linear" class="flex items-center gap-2">
+          <span class="w-4 h-1 shrink-0 rounded-full bg-neutral-800 ring-2 ring-amber-400/50" />Linear light
         </li>
         <li class="flex items-center gap-2">
           <span class="size-3.5 shrink-0 rounded-full" :style="{ background: FIRE_KINDS.smoke.color }" />Smoke / heat detector
@@ -90,7 +89,7 @@ const LEVEL = {
         </div>
         <div class="rounded-lg ring ring-default p-2">
           <dt class="text-xs text-muted">
-            Band underside
+            Strip underside
           </dt>
           <dd class="font-semibold text-highlighted tabular-num">
             {{ mmFtIn(bandUnderside(design)) }} <span class="font-normal text-muted text-xs">{{ mmFtIn(design.drop) }} drop</span>
@@ -104,43 +103,16 @@ const LEVEL = {
 
     <section class="p-3">
       <h2 class="text-sm font-semibold text-highlighted mb-2">
-        Shape
-      </h2>
-      <ul class="space-y-1.5 text-sm">
-        <li v-if="curved">
-          <span class="text-highlighted">Curved corners</span>
-          <p class="text-xs text-muted">
-            The opening's corners are rounded to a {{ mmFtIn(CORNER_MM) }} radius wherever two band sides meet. Ask for a flexible (bendable) gypsum strip on the curve.
-          </p>
-        </li>
-        <li v-if="design.raft">
-          <span class="text-highlighted">Floating panel {{ design.raft.label }}</span>
-          <span class="text-xs text-muted tabular-num"> · {{ raftSize }}</span>
-          <p class="text-xs text-muted">
-            A gypsum island hung at {{ mmFtIn(bandUnderside(design)) }}, {{ mmFtIn(RAFT_THICK_MM) }} thick with {{ mmFtIn(RAFT_RADIUS_MM) }} rounded corners. An LED strip set back on its top edges lights the slab all round it, so it seems to float.
-          </p>
-        </li>
-        <li v-else-if="design.noRaft">
-          <span class="text-highlighted">No floating panel</span>
-          <p class="text-xs text-muted">
-            {{ design.noRaft }}
-          </p>
-        </li>
-      </ul>
-    </section>
-
-    <section class="p-3">
-      <h2 class="text-sm font-semibold text-highlighted mb-2">
         Walls
       </h2>
       <ul class="space-y-1.5 text-sm">
         <li v-for="w in walls" :key="w.k" class="flex gap-2">
           <span
             class="mt-0.5 shrink-0 inline-flex items-center justify-center rounded text-[10px] font-bold size-5"
-            :class="w.mm ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-elevated text-muted'"
+            :class="w.lit ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-elevated text-muted'"
           >{{ w.k.toUpperCase() }}</span>
           <div>
-            <span class="text-highlighted">{{ w.mm ? `${mmFtIn(w.mm)} band` : 'No band' }}</span>
+            <span class="text-highlighted">{{ w.head }}</span>
             <p class="text-xs text-muted">
               {{ w.why }}
             </p>
@@ -155,7 +127,7 @@ const LEVEL = {
       </h2>
       <p class="mt-1 mb-2 text-xs text-muted">
         <template v-if="design.cove">
-          <span class="inline-block align-middle w-4 border-t-2 border-dashed border-amber-500 me-1" />LED cove strip, warm white, along the band's inner edge ·
+          <span class="inline-block align-middle w-4 h-1.5 rounded-sm bg-amber-500 me-1" />Warm-white LED strip (3000 K) in each wall slot, aimed down the wall ·
         </template>
         Fans stay on their slab hooks.
       </p>
@@ -204,7 +176,7 @@ const LEVEL = {
       </h2>
       <dl class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
         <dt class="text-muted">
-          Gypsum band
+          Gypsum strip
         </dt>
         <dd class="text-right tabular-num text-highlighted">
           {{ qty.bandSqft }} sq ft
@@ -225,17 +197,17 @@ const LEVEL = {
         </dd>
         <template v-if="design.cove">
           <dt class="text-muted">
-            Cove + LED strip{{ design.raft ? ' (incl. panel)' : '' }}
+            Wall LED (slots + profiles)
           </dt>
           <dd class="text-right tabular-num text-highlighted">
             {{ qty.coveFt }} running ft
           </dd>
         </template>
         <dt class="text-muted">
-          Downlights / spots
+          Linear lights
         </dt>
         <dd class="text-right tabular-num text-highlighted">
-          {{ qty.downlights }}
+          {{ qty.lights }} · {{ qty.linearFt }} running ft
         </dd>
       </dl>
     </section>

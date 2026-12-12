@@ -50,7 +50,7 @@ const pointById = (id?: string) => option.value?.points.find(p => p.id === id)
 const summary = computed(() => {
   if (isCeil.value && ceiling.value) {
     const q = ceilingQuantities(plan, ceiling.value)
-    return `${q.bandSqft + q.raftSqft} sq ft board${ceiling.value.raft ? ' (with floating panel)' : ''}${q.coveFt ? ` · ${q.coveFt} ft LED` : ''} · ${q.downlights} downlights`
+    return `${q.bandSqft + q.raftSqft} sq ft board${q.coveFt ? ` · ${q.coveFt} ft wall LED` : ''} · ${q.lights} linear lights`
   }
   const n = option.value?.items.filter(i => !i.part).length ?? 0
   const m = option.value?.points.filter(p => p.k !== 'keep').length ?? 0

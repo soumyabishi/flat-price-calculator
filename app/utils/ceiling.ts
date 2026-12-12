@@ -1,27 +1,27 @@
-// False ceiling plans (reflected ceiling plans), one per room: a gypsum band dropped around some walls with an
-// LED cove at its inner edge, the centre left at the slab. Plan units as in ~/types/floor-plan (1 unit = 10 mm).
+// False ceiling plans (reflected ceiling plans), one per room, in a flat, minimal style: the ceiling is the painted
+// slab at 9'7", with a narrow gypsum strip dropped 6" along the walls. At the wall, the strip leaves an open slot
+// with an LED strip inside that washes light down the wall, so each wall seems lit from a gap in the ceiling.
+// Slim linear lights run along the room on the slab, fed from inside the strips. Plan units as in
+// ~/types/floor-plan (1 unit = 10 mm).
 //
-// The band skips two kinds of wall:
-//   · the wall with the room's sprinkler: a wall sprinkler sits a few inches below the slab, so a dropped band
-//     there would hide it or block its spray, and the head would have to be lowered by the fire contractor;
-//   · a wall whose joinery already runs to the slab (Bedroom 3's wardrobe), because loft shutters that open above
-//     the band's underside would hit it.
-// Smoke and heat detectors all fall in the part left at the slab, so they stay where the builder put them.
-//
-// Where two band sides meet, the opening's corner is curved (CORNER_MM radius). Where there's room, a floating
-// panel hangs in the opening: a gypsum island at the band's height with an LED strip hidden on its top edges,
-// so it seems to float in its own glow. It keeps 4'0" from the sprinkler wall (the spray throws across the room
-// just under the ceiling), 1'0" from detectors and from the band, and the fan's downrod passes through it.
+// Two kinds of wall get no strip:
+//   · the wall with the room's sprinkler: a wall sprinkler sits a few inches below the slab, so a strip there would
+//     block its spray. That wall gets a slim surface LED profile on the slab instead, with a break at the head;
+//   · a wall whose joinery already runs to the slab (Bedroom 3's wardrobe).
+// The slot is boxed in over wardrobes that finish under the strip and over every AC. Smoke and heat detectors stay
+// on the slab, where the builder put them.
 import type { PlanData } from '~/types/floor-plan'
 
 export type CeilSide = 'n' | 's' | 'e' | 'w'
-export type CeilingLightKind = 'down' | 'spot' | 'surface' | 'cap'
+export type CeilingLightKind = 'linear' | 'down' | 'spot' | 'surface' | 'cap'
 
 export interface CeilingLight {
   id: string
   k: CeilingLightKind
   x: number
   y: number
+  x2?: number // a linear light runs from (x, y) to (x2, y2)
+  y2?: number
   label: string
   note?: string
 }
@@ -38,9 +38,13 @@ export interface CeilingDesign {
   // area the ceiling covers, if not the whole room (e.g. stops at a wardrobe that runs to the slab)
   rect?: [number, number, number, number]
   drop: number // mm: how far the band's underside sits below the slab
-  band: Partial<Record<CeilSide, number>> // band width from that wall, in mm; a missing side has no band
-  why: Record<CeilSide, string> // why each wall has (or doesn't have) a band
-  cove: boolean // LED strip in a cove along the band's inner edge
+  band: Partial<Record<CeilSide, number>> // strip width from that wall, in mm; a missing side has no strip
+  slot?: Partial<Record<CeilSide, number>> // mm: the open LED slot at the wall, inside that side's strip
+  closed?: Partial<Record<CeilSide, [number, number][]>> // stretches along the wall (plan units) where the slot is boxed in
+  wash?: CeilSide[] // sides without a strip that get a slim surface wall-wash LED profile on the slab
+  curved?: boolean // round the opening's corners
+  why: Record<CeilSide, string> // what each wall gets, and why
+  cove: boolean // any wall-washing LED at all
   lights: CeilingLight[]
   notes: string[]
   raft?: CeilingRaft
@@ -56,10 +60,15 @@ export const RAFT_RADIUS_MM = 225 // corner radius of a floating panel
 export const RAFT_THICK_MM = 100 // floating panel: board on a frame, its LED strip on top
 export const RAFT_SPRINKLER_MM = 1200 // keep a floating panel this far from the sprinkler wall
 export const RAFT_CLEAR_MM = 300 // …and this far from detectors and the band's edge
+export const AC_CLOSE = 55 // plan units each side of an AC's centre where the slot is boxed in
+export const WASH_GAP = 30 // …and where a wall-wash profile breaks, each side of a sprinkler head
+export const WASH_W = 5 // a surface wall-wash profile is about 50 mm wide
+export const LINE_CLEAR_MM = 250 // keep linear lights this far from detectors
 
 export const SIDE_NAME: Record<CeilSide, string> = { n: 'North', s: 'South', e: 'East', w: 'West' }
 
 export const CEILING_LIGHT_KINDS: Record<CeilingLightKind, { label: string, hint: string }> = {
+  linear: { label: 'Linear light', hint: 'Slim black surface profile on the slab, about 1½" wide, warm white (3000 K), anti-glare diffuser; fed from inside the strip at its end' },
   down: { label: 'Downlight', hint: '3"–4" recessed COB downlight in the band, 7–9 W, warm white (3000 K)' },
   spot: { label: 'Adjustable spot', hint: 'Recessed spot that tilts about 30°, aimed at what it lights' },
   surface: { label: 'Surface light', hint: 'Existing slab point: a slim surface-mounted LED panel' },
@@ -70,192 +79,181 @@ export const BAND_EDGE_COLOR = '#a16207'
 
 // ---- the designs ----
 
-// a downlight on a band's centre line, `along` plan units from the room's west / north corner
 const W = (mm: number) => mm / 10
+const L = (id: string, x: number, y: number, x2: number, y2: number, label: string, note?: string): CeilingLight => ({ id, k: 'linear', x, y, x2, y2, label, note })
+const WASH_WHY = (where: string) => `No strip: the wall sprinkler is here, ${where}. A slim surface LED profile on the slab washes this wall instead, with a break of 1'0" either side of the head`
 
 export const CEILINGS: Record<string, CeilingDesign> = {
   'bedroom-2': {
     room: 'bedroom-2',
-    title: 'U-shaped band on the north, west and south walls · cove light · the centre stays at 9\'7"',
+    title: 'Flat 9\'7" ceiling · glowing wall slots on the north, west and south · two linear lights',
     drop: 150,
-    band: { n: 610, w: 610, s: 610 },
+    band: { n: 255, w: 610, s: 255 },
+    slot: { n: 75, w: 150, s: 75 },
+    closed: { n: [[122.5, 183.5]], w: [[32.5, 236]] },
+    wash: ['e'],
     why: {
-      n: 'Over the study desk: two downlights light the desk from in front, not from behind your head',
-      w: 'Over the wardrobe and window seat: the wardrobe loft stops under the band, and the band hides the curtain track',
-      s: 'Over the TV wall: the AC stays under the band (see the check below)',
-      e: 'The wall sprinkler is on this wall, at the bed head',
+      n: 'A 10" strip with a 3" slot at the wall: its LED washes light down the wall behind the desk',
+      w: 'A 2\'0" strip: boxed in over the wardrobe (its loft stops under it), with a 6" slot over the window seat that holds the curtain track and the LED',
+      s: 'A 10" strip with a 3" slot washing the TV wall; the slot is boxed in over the AC',
+      e: WASH_WHY('at the bed head'),
     },
     cove: true,
     lights: [
-      { id: 'D1', k: 'down', x: 225, y: 62.5, label: 'Desk downlight', note: 'Lights the desk from the front' },
-      { id: 'D2', k: 'down', x: 330, y: 62.5, label: 'Desk downlight' },
-      { id: 'D3', k: 'down', x: 440, y: 62.5, label: 'Downlight by the bedside table' },
-      { id: 'D4', k: 'down', x: 152.5, y: 296, label: 'Reading light over the window seat' },
-      { id: 'D5', k: 'down', x: 180, y: 337.5, label: 'South-wall downlight', note: 'Kept clear of the AC' },
-      { id: 'D6', k: 'down', x: 435, y: 337.5, label: 'South-wall downlight', note: 'Kept clear of the AC' },
+      L('L1', 230, 58, 230, 342, 'Linear light, west', 'Over the window-seat side of the room'),
+      L('L2', 452, 58, 452, 342, 'Linear light, east', 'Crosses the bed about 2\' from the head wall: pick a deep-set anti-glare profile'),
     ],
-    noRaft: 'The sprinkler is on the bed-head wall and sprays across the bed: a floating panel over it would block the spray.',
     notes: [
-      'The wardrobe loft finishes against the band\'s underside (9\'1"), not the slab: no gap to fill above it.',
-      'Leave a 6" (150 mm) curtain pocket in the west band, in front of the window, so the track hides in the ceiling.',
-      'No downlights over the bed: the cove and the bedside wall light do that job without glare.',
+      'The wardrobe loft finishes against the strip\'s underside (9\'1"), not the slab: no gap to fill above it.',
+      'The curtains hang from the track inside the west slot, so they glow when the LED is on.',
+      'Both lines stay clear of the fan\'s sweep, so there\'s no flicker.',
     ],
   },
 
   'master-bedroom': {
     room: 'master-bedroom',
-    title: 'U-shaped band on the north, west and south walls · cove light · the centre stays at 9\'7"',
+    title: 'Flat 9\'7" ceiling · glowing wall slots on the north, west and south · two linear lights either side of the bed',
     drop: 150,
-    band: { n: 610, w: 610, s: 610 },
+    band: { n: 255, w: 610, s: 255 },
+    slot: { n: 75, w: 150, s: 75 },
+    closed: { w: [[868, 1081.5]], s: [[122.5, 183.5]] },
+    wash: ['e'],
     why: {
-      n: 'Over the TV / AC wall: the AC stays under the band',
-      w: 'Over the window seat and wardrobe: the band hides the curtain track and the wardrobe loft stops under it',
-      s: 'Over the bed head: two downlights over the bedsides, none over the pillows',
-      e: 'The wall sprinkler is on this wall, over the desk',
+      n: 'A 10" strip with a 3" slot washing the TV wall; the slot is boxed in over the AC',
+      w: 'A 2\'0" strip: a 6" curtain-and-LED slot over the window seat, boxed in over the wardrobe and open shelves, which stop under it',
+      s: 'A 10" strip with a 3" slot washing the bed-head wall: soft light behind the bed, none in your eyes',
+      e: WASH_WHY('over the desk'),
     },
     cove: true,
     lights: [
-      { id: 'D1', k: 'down', x: 215, y: 757.5, label: 'North-wall downlight', note: 'Kept clear of the AC' },
-      { id: 'D2', k: 'down', x: 455, y: 757.5, label: 'North-wall downlight', note: 'Kept clear of the AC' },
-      { id: 'D3', k: 'down', x: 152.5, y: 800, label: 'Reading light over the window seat' },
-      { id: 'D4', k: 'down', x: 205, y: 1051.5, label: 'Bedside downlight, west', note: 'Over the dresser side, not over the pillow' },
-      { id: 'D5', k: 'down', x: 420, y: 1051.5, label: 'Bedside downlight, east', note: 'Over the bedside, not over the pillow' },
+      L('L1', 226, 753, 226, 1056, 'Linear light, west of the bed', 'Just past the bed\'s edge, over the dresser side'),
+      L('L2', 450, 753, 450, 1056, 'Linear light, east of the bed'),
     ],
-    raft: { rect: [250, 870, 150, 120], label: 'over the bed' },
     notes: [
-      'The wardrobe and open shelves finish against the band\'s underside (9\'1").',
-      'Leave a 6" (150 mm) curtain pocket in the west band, in front of the window.',
-      'The desk on the east wall has no band over it: it keeps its floor lamp for task light.',
+      'The wardrobe and open shelves finish against the strip\'s underside (9\'1").',
+      'Neither line crosses the bed, so nothing shines in your eyes lying down.',
+      'The desk on the east wall keeps its floor lamp for task light.',
     ],
   },
 
   'bedroom-3': {
     room: 'bedroom-3',
-    title: 'L-shaped band on the east and south walls · cove light · the centre stays at 9\'7"',
+    title: 'Flat 9\'7" ceiling · glowing wall slots on the east and south · two linear lights clear of the bed',
     rect: [889, 92.5, 307.5, 390.5], // starts at the wardrobe front: the wardrobe runs to the slab
     drop: 150,
-    band: { e: 610, s: 610 },
+    band: { e: 255, s: 255 },
+    slot: { e: 75, s: 75 },
+    wash: ['w'],
     why: {
-      e: 'Over the bed head: two downlights over the bedside table and shelf, none over the pillows',
-      s: 'Over the desk and the AC wall: a downlight lights the desk',
-      w: 'The wall sprinkler is on this wall, by the TV',
-      n: 'The wardrobe already runs to the slab (9\'6" loft + 1" filler), and its loft shutters would hit a band',
+      e: 'A 10" strip with a 3" slot washing the bed-head wall: soft light behind the bed, none in your eyes',
+      s: 'A 10" strip with a 3" slot over the desk wall; the slot is boxed in over the AC',
+      w: WASH_WHY('by the TV'),
+      n: 'The wardrobe already runs to the slab (9\'6" loft + 1" filler), and its loft shutters would hit a strip',
     },
     cove: true,
     lights: [
-      { id: 'D1', k: 'down', x: 1166.5, y: 140, label: 'Bedside downlight, north', note: 'Over the floating shelf, not over the pillow' },
-      { id: 'D2', k: 'down', x: 1166.5, y: 376, label: 'Bedside downlight, south', note: 'Over the side table, not over the pillow' },
-      { id: 'D3', k: 'down', x: 1120, y: 453, label: 'Desk downlight', note: 'Beside the AC, over the desk' },
-      { id: 'D4', k: 'down', x: 930, y: 453, label: 'Downlight by the door' },
+      L('L1', 919, 125, 1171, 125, 'Linear light, north', 'Between the wardrobe and the bed'),
+      L('L2', 919, 415, 1171, 415, 'Linear light, south', 'Between the bed and the desk, clear of the smoke detector'),
     ],
-    raft: { rect: [1010, 175, 95, 165], label: 'over the bed' },
     notes: [
       'The wardrobe stays exactly as drawn: the ceiling starts at its front face.',
-      'TV wall (west) has no band: the TV back-light (point 32) gives the soft light there.',
+      'The lines run east–west, either side of the bed, so neither crosses it.',
     ],
   },
 
   'drawing': {
     room: 'drawing',
-    title: 'U-shaped band on the north, west and south · cove light · the centre stays at 9\'7"',
+    title: 'Flat 9\'7" ceiling · glowing wall slots on the north and west · two linear lights',
     drop: 150,
-    band: { n: 610, w: 610, s: 610 },
+    band: { n: 255, w: 255 },
+    slot: { n: 75, w: 75 },
+    wash: ['e'],
     why: {
-      n: 'Over the main door: a downlight for the entry',
-      w: 'Over the sofa: a reading light behind it, and the AC stays under the band',
-      s: 'A bulkhead where the drawing room meets the dining: it separates the two ceilings',
-      e: 'The wall sprinkler is on the TV wall',
+      n: 'A 10" strip with a 3" slot washing the main-door wall',
+      w: 'A 10" strip with a 3" slot behind the sofa; the slot is boxed in over the AC',
+      s: 'Open to the dining: no strip, so the two ceilings run on as one flat plane',
+      e: WASH_WHY('on the TV wall'),
     },
     cove: true,
     lights: [
-      { id: 'D1', k: 'down', x: 660, y: 62.5, label: 'North-wall downlight' },
-      { id: 'D2', k: 'down', x: 805, y: 62.5, label: 'Entry downlight', note: 'Over the main door' },
-      { id: 'D3', k: 'down', x: 567.5, y: 300, label: 'Reading light behind the sofa', note: 'Kept clear of the AC' },
-      { id: 'D4', k: 'down', x: 650, y: 354, label: 'Bulkhead downlight' },
-      { id: 'D5', k: 'down', x: 790, y: 354, label: 'Bulkhead downlight' },
+      L('L1', 563, 122, 822, 122, 'Linear light, north'),
+      L('L2', 563, 320, 822, 320, 'Linear light, south', 'Over the sofa\'s return'),
     ],
-    raft: { rect: [630, 125, 85, 165], label: 'over the sofa and coffee table' },
     notes: [
-      'The TV wall has no band: the glass display\'s LED and the wall light by the TV light it instead.',
+      'The lines stop 4" short of the TV wall unit.',
     ],
   },
 
   'dining': {
     room: 'dining',
-    title: 'One band along the east side, facing the pooja unit · cove light · the rest stays at 9\'7"',
+    title: 'Flat 9\'7" ceiling · a glowing slot on the pooja side · two linear lights',
     drop: 150,
-    band: { e: 610 },
+    band: { e: 255 },
+    slot: { e: 75 },
+    wash: ['w'],
     why: {
-      e: 'Along the passage to Bedroom 3 and the kitchen: a spot on the pooja unit and downlights at both doors',
-      n: 'Not needed: the drawing room\'s bulkhead closes this side',
-      s: 'Not needed: the living room\'s bulkhead closes this side',
-      w: 'The sprinkler is on this wall, by the toilets',
+      e: 'A 10" strip with a 3" slot washing the passage wall and the pooja unit',
+      n: 'Open to the drawing room: no strip, the ceiling runs on',
+      s: 'Open to the living room: no strip, the ceiling runs on',
+      w: WASH_WHY('by the toilets; it also breaks over the AC'),
     },
     cove: true,
     lights: [
-      { id: 'D1', k: 'down', x: 842.5, y: 440, label: 'Downlight at the Bedroom 3 door' },
-      { id: 'S1', k: 'spot', x: 842.5, y: 575, label: 'Spot on the pooja unit', note: 'Tilted east, onto the idol niche' },
-      { id: 'D2', k: 'down', x: 842.5, y: 685, label: 'Downlight at the kitchen door' },
-      { id: 'C1', k: 'surface', x: 544.4, y: 547.6, label: 'Ceiling light 21 (west)', note: 'Existing point: slim surface panel over the wash-basin side' },
-      { id: 'C2', k: 'surface', x: 784.4, y: 547.6, label: 'Ceiling light 21 (east)', note: 'Existing point: slim surface panel' },
+      L('L1', 476.5, 414, 476.5, 681, 'Linear light, west', 'Over the wash-basin side'),
+      L('L2', 783.5, 414, 783.5, 681, 'Linear light, east', 'Over the pooja side'),
     ],
-    raft: { rect: [590, 490, 170, 120], label: 'over the dining table' },
     notes: [
-      'The dining table sits under the fan, so there\'s no pendant over it.',
-      'Drawing, dining and living read as three ceilings: the 9\'7" centres are split by 9\'1" bulkheads.',
+      'The dining table sits under the fan, between the two lines: no pendant over it.',
+      'The existing ceiling point 21 feeds the linear lights; it is capped at the slab.',
+      'Drawing, dining and living now read as one flat ceiling, framed by the glowing walls.',
     ],
   },
 
   'living': {
     room: 'living',
-    title: 'U-shaped band on the north, west and south · cove light · the centre stays at 9\'7"',
+    title: 'Flat 9\'7" ceiling · glowing wall slots on the west and south · two linear lights',
     drop: 150,
-    band: { n: 455, w: 610, s: 305 },
+    band: { w: 255, s: 305 },
+    slot: { w: 75, s: 150 },
+    wash: ['e'],
     why: {
-      n: 'A 1\'6" bulkhead where the living meets the dining',
-      w: 'Over the sofa: downlights at both ends, clear of the AC',
-      s: 'A 1\'0" curtain pocket for the full-height curtains to the sit-out',
-      e: 'The sprinkler is on this wall, over the crockery unit',
+      w: 'A 10" strip with a 3" slot behind the sofa; the slot is boxed in over the AC',
+      s: 'A 1\'0" strip with a 6" slot: it holds the curtain track for the sit-out curtains, and the LED',
+      e: WASH_WHY('over the crockery unit'),
+      n: 'Open to the dining: no strip, the ceiling runs on',
     },
     cove: true,
     lights: [
-      { id: 'D1', k: 'down', x: 650, y: 733.5, label: 'Bulkhead downlight' },
-      { id: 'D2', k: 'down', x: 790, y: 733.5, label: 'Bulkhead downlight' },
-      { id: 'D3', k: 'down', x: 567.5, y: 780, label: 'Sofa downlight, north end', note: 'Kept clear of the AC' },
-      { id: 'D4', k: 'down', x: 567.5, y: 950, label: 'Sofa downlight, south end' },
-      { id: 'X1', k: 'cap', x: 605, y: 824, label: 'Ceiling light 22 (west)', note: 'Sits on the band\'s edge: cap it, its circuit feeds the cove and downlights' },
-      { id: 'X2', k: 'cap', x: 805, y: 824, label: 'Ceiling light 22 (east)', note: 'Cap it: the cove and downlights replace it' },
+      L('L1', 627, 741, 627, 970.5, 'Linear light, west', 'In front of the sofa'),
+      L('L2', 809, 741, 809, 970.5, 'Linear light, east'),
     ],
-    raft: { rect: [630, 787, 110, 105], label: 'over the seating' },
     notes: [
-      'The south band is narrow (1\'0") so it doesn\'t crowd the smoke detector.',
-      'The curtain track goes inside the south band\'s pocket, so the curtains hang straight from the ceiling.',
+      'The curtains hang straight from the track in the south slot, washed by its LED.',
+      'The existing ceiling point 22 feeds the linear lights; it is capped at the slab.',
     ],
   },
 
   'kitchen': {
     room: 'kitchen',
-    title: 'L-shaped band over the east and south counters · no cove · the centre stays at 9\'7"',
+    title: 'Flat 9\'7" ceiling · closed boxes over the counters · two linear lights',
     drop: 150,
-    band: { e: 610, s: 610 },
+    band: { e: 305, s: 305 },
     why: {
-      e: 'Over the hob counter: hides the chimney duct on its way to the wall sleeve',
-      s: 'Over the sink counter: a downlight over the sink',
+      e: 'A 1\'0" closed box over the hob counter: it hides the chimney duct on its way to the wall sleeve',
+      s: 'A 1\'0" closed box over the sink counter',
       n: 'The fridge and tall pantry run high on this wall',
       w: 'The sprinkler is on this wall',
     },
     cove: false,
     lights: [
-      { id: 'D1', k: 'down', x: 1151.5, y: 712, label: 'Counter downlight, north', note: '450 mm off the wall, so the wall cabinets don\'t block it' },
-      { id: 'D2', k: 'down', x: 1151.5, y: 880, label: 'Counter downlight, south', note: 'Clear of the chimney hood' },
-      { id: 'D3', k: 'down', x: 1040, y: 889, label: 'Sink downlight', note: '450 mm off the wall' },
+      L('L1', 934, 750, 934, 903.5, 'Linear light, west'),
+      L('L2', 1121, 750, 1121, 903.5, 'Linear light over the hob counter', 'In front of the wall cabinets, so they don\'t shade the counter'),
     ],
-    noRaft: 'A floating panel\'s open top collects grease and dust over the hob.',
     notes: [
+      'No glowing slot here: an open slot collects grease and dust over the hob.',
       'Use moisture-resistant (MR, green) gypsum board in the kitchen.',
-      'No cove here: an open cove collects grease and dust over the hob.',
-      'Leave a 2\'×2\' access panel in the band where the chimney duct bends.',
-      'Under-cabinet LED strips give the counter light; the downlights fill in.',
+      'Leave a 2\'×2\' access panel in the east box where the chimney duct bends.',
+      'Under-cabinet LED strips light the counters; the lines fill in.',
     ],
   },
 }
@@ -292,7 +290,7 @@ export type OutlineSeg = CeilSide | 'arc'
 export function ceilingOutline(plan: PlanData, d: CeilingDesign): { pts: [number, number][], seg: OutlineSeg[] } {
   const [x, y, w, h] = ceilingInner(plan, d)
   const x1 = x + w, y1 = y + h
-  const r = Math.min(CORNER_MM / 10, w / 2, h / 2)
+  const r = d.curved ? Math.min(CORNER_MM / 10, w / 2, h / 2) : 0
   const pts: [number, number][] = []
   const seg: OutlineSeg[] = []
   // corners clockwise (y down), each with the arc centre, its sweep and the side that follows it
@@ -342,6 +340,92 @@ export function ceilingEdgeRuns(plan: PlanData, d: CeilingDesign): [number, numb
   }
   if (cur.length) runs.push(cur)
   return runs
+}
+
+// ---- wall slots and wall-wash profiles ----
+
+export interface CeilRun {
+  side: CeilSide
+  a: [number, number] // along the wall face
+  b: [number, number]
+  rect: [number, number, number, number] // the open slot (or the profile) in plan
+}
+
+// what's left of [lo, hi] after cutting out the given stretches
+function stretches(lo: number, hi: number, cuts: [number, number][]): [number, number][] {
+  let out: [number, number][] = [[lo, hi]]
+  for (const [c0, c1] of cuts) {
+    const next: [number, number][] = []
+    for (const [p, q] of out) {
+      if (c1 <= p || c0 >= q) next.push([p, q])
+      else {
+        if (c0 > p) next.push([p, c0])
+        if (c1 < q) next.push([c1, q])
+      }
+    }
+    out = next
+  }
+  return out.filter(([p, q]) => q - p > 2)
+}
+
+function runsAlong(plan: PlanData, d: CeilingDesign, side: CeilSide, depth: number, cuts: [number, number][]): CeilRun[] {
+  const [x, y, w, h] = ceilingRect(plan, d)
+  const horiz = side === 'n' || side === 's'
+  return stretches(horiz ? x : y, horiz ? x + w : y + h, cuts).map(([p, q]): CeilRun => {
+    switch (side) {
+      case 'n': return { side, a: [p, y], b: [q, y], rect: [p, y, q - p, depth] }
+      case 's': return { side, a: [p, y + h], b: [q, y + h], rect: [p, y + h - depth, q - p, depth] }
+      case 'w': return { side, a: [x, p], b: [x, q], rect: [x, p, depth, q - p] }
+      default: return { side, a: [x + w, p], b: [x + w, q], rect: [x + w - depth, p, depth, q - p] }
+    }
+  })
+}
+
+// where a wall-mounted point sits along its wall
+const alongWall = (side: CeilSide, x: number, y: number) => (side === 'n' || side === 's' ? x : y)
+
+function acCuts(plan: PlanData, d: CeilingDesign, side: CeilSide): [number, number][] {
+  return (plan.ac?.points ?? []).filter(a => a.room === d.room && a.k === 'ac' && a.side === side).map((a) => {
+    const c = alongWall(side, a.x, a.y)
+    return [c - AC_CLOSE, c + AC_CLOSE]
+  })
+}
+
+// the open LED slots at the walls, boxed in over joinery and ACs
+export function ceilingSlots(plan: PlanData, d: CeilingDesign): CeilRun[] {
+  const out: CeilRun[] = []
+  for (const side of ['n', 'e', 's', 'w'] as CeilSide[]) {
+    const mm = d.slot?.[side]
+    if (!mm || !d.band[side]) continue
+    out.push(...runsAlong(plan, d, side, W(mm), [...(d.closed?.[side] ?? []), ...acCuts(plan, d, side)]))
+  }
+  return out
+}
+
+// the surface wall-wash profiles, broken at the sprinkler head and over ACs
+export function ceilingWash(plan: PlanData, d: CeilingDesign): CeilRun[] {
+  const out: CeilRun[] = []
+  for (const side of d.wash ?? []) {
+    const heads = (plan.firefighting?.points ?? []).filter(f => f.room === d.room && f.k === 'sprinkler' && f.side === side)
+      .map((f): [number, number] => {
+        const c = alongWall(side, f.x, f.y)
+        return [c - WASH_GAP, c + WASH_GAP]
+      })
+    out.push(...runsAlong(plan, d, side, WASH_W, [...heads, ...acCuts(plan, d, side)]))
+  }
+  return out
+}
+
+export const runLength = (r: CeilRun) => Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1])
+export const lightLength = (l: CeilingLight) => (l.k === 'linear' ? Math.hypot((l.x2 ?? l.x) - l.x, (l.y2 ?? l.y) - l.y) : 0)
+
+// distance (plan units) from a point to a light: to the nearest point of its line for a linear light
+export function lightDist(l: CeilingLight, px: number, py: number) {
+  if (l.k !== 'linear') return Math.hypot(l.x - px, l.y - py)
+  const x2 = l.x2 ?? l.x, y2 = l.y2 ?? l.y
+  const dx = x2 - l.x, dy = y2 - l.y
+  const t = Math.max(0, Math.min(1, ((px - l.x) * dx + (py - l.y) * dy) / (dx * dx + dy * dy || 1)))
+  return Math.hypot(l.x + dx * t - px, l.y + dy * t - py)
 }
 
 // a rounded rectangle as a polygon (plan units)
@@ -398,11 +482,12 @@ export function ceilingQuantities(plan: PlanData, d: CeilingDesign) {
   const bandSqft = ((w * h - open) * 100) / SQFT
   const raftSqft = (raftArea * 100) / SQFT
   const slabSqft = ((open - raftArea) * 100) / SQFT
-  const bandCove = d.cove ? ceilingEdgeRuns(plan, d).reduce((t, r) => t + polyLength(r), 0) : 0
+  const wallLed = [...ceilingSlots(plan, d), ...ceilingWash(plan, d)].reduce((t, r) => t + runLength(r), 0)
   const raftCove = raft.length ? polyLength(raft, true) : 0
-  const coveFt = ((bandCove + raftCove) * 10) / 304.8
-  const downlights = d.lights.filter(l => l.k === 'down' || l.k === 'spot').length
-  return { bandSqft: Math.round(bandSqft), raftSqft: Math.round(raftSqft), slabSqft: Math.round(slabSqft), coveFt: Math.round(coveFt), downlights }
+  const coveFt = d.cove ? ((wallLed + raftCove) * 10) / 304.8 : 0
+  const linearFt = (d.lights.reduce((t, l) => t + lightLength(l), 0) * 10) / 304.8
+  const lights = d.lights.filter(l => l.k !== 'cap').length
+  return { bandSqft: Math.round(bandSqft), raftSqft: Math.round(raftSqft), slabSqft: Math.round(slabSqft), coveFt: Math.round(coveFt), linearFt: Math.round(linearFt), lights }
 }
 
 // ---- checks against the services already in the room ----
@@ -449,23 +534,26 @@ export function ceilingChecks(plan: PlanData, d: CeilingDesign): CeilingCheck[] 
     if (f.room !== d.room || (f.k !== 'smoke' && f.k !== 'heat')) continue
     const name = f.k === 'smoke' ? 'Smoke detector' : 'Heat detector'
     const dist = Math.min(...bands.map(b => rectDist(f.x, f.y, b)))
-    if (dist === 0) out.push({ level: 'warn', title: `${name} is under the band`, text: 'It has to come down onto the band: ask the fire alarm contractor to extend its wiring before the board is closed.' })
-    else if (dist < 30) out.push({ level: 'warn', title: `${name} is close to the band`, text: `Only ${mmText(dist)} from the band's edge. Keep it at least 1'0" (300 mm) away so smoke isn't held back by the step.` })
-    else out.push({ level: 'ok', title: `${name} stays where it is`, text: `On the slab, ${mmText(dist)} from the nearest band or floating panel. No shifting needed.` })
+    const line = d.lights.filter(l => l.k === 'linear').map(l => ({ l, dd: lightDist(l, f.x, f.y) })).sort((p, q) => p.dd - q.dd)[0]
+    if (line && line.dd * 10 < LINE_CLEAR_MM) out.push({ level: 'warn', title: `${line.l.id} runs close to the ${name.toLowerCase()}`, text: `Only ${mmText(line.dd)} away. Keep a linear light ${mmFtIn(LINE_CLEAR_MM)} from it.` })
+    if (dist === 0) out.push({ level: 'warn', title: `${name} is under the strip`, text: 'It has to come down onto the strip: ask the fire alarm contractor to extend its wiring before the board is closed.' })
+    else if (dist < 30) out.push({ level: 'warn', title: `${name} is close to the strip`, text: `Only ${mmText(dist)} from the strip's edge. Keep it at least 1'0" (300 mm) away so smoke isn't held back by the step.` })
+    else out.push({ level: 'ok', title: `${name} stays where it is`, text: `On the slab, ${mmText(dist)} from the nearest strip. No shifting needed.` })
   }
 
   // sprinklers: the band must not run along their wall
   for (const f of plan.firefighting?.points ?? []) {
     if (f.room !== d.room || f.k !== 'sprinkler' || !f.side) continue
-    if (d.band[f.side]) out.push({ level: 'warn', title: 'Band runs along the sprinkler wall', text: 'The fire contractor will have to lower the head below the band, at about ₹5,000–6,000 a head.' })
-    else out.push({ level: 'ok', title: 'Sprinkler stays where it is', text: `No band on the ${SIDE_NAME[f.side].toLowerCase()} wall, so the head keeps its height and its spray isn't blocked. Ask the building's fire contractor to confirm the band on the other walls is fine for its throw.` })
+    if (d.band[f.side]) out.push({ level: 'warn', title: 'A strip runs along the sprinkler wall', text: 'The fire contractor will have to lower the head below the strip, at about ₹5,000–6,000 a head.' })
+    else out.push({ level: 'ok', title: 'Sprinkler stays where it is', text: `No strip on the ${SIDE_NAME[f.side].toLowerCase()} wall, so the head keeps its height and its spray isn't blocked.` })
+    if (d.wash?.includes(f.side)) out.push({ level: 'info', title: 'Wall-wash profile beside the sprinkler', text: `A slim LED profile (about 1½" deep) on the slab along this wall, stopping ${mmFtIn(WASH_GAP * 10)} either side of the head. It sits above the head and behind its spray; ask the building's fire contractor to confirm.` })
   }
 
   // split ACs: under a band, the unit needs space above it
   for (const a of plan.ac?.points ?? []) {
     if (a.room !== d.room || a.k !== 'ac' || !a.side) continue
     if (d.band[a.side]) {
-      out.push({ level: 'info', title: `${a.pt} indoor unit sits under the band`, text: `Mount it with its top at ${mmFtIn(under - AC_GAP_MM)} or lower: ${mmFtIn(AC_GAP_MM)} below the band's underside (${mmFtIn(under)}) so it can draw air in.` })
+      out.push({ level: 'info', title: `${a.pt} indoor unit sits under the strip`, text: `Mount it with its top at ${mmFtIn(under - AC_GAP_MM)} or lower: ${mmFtIn(AC_GAP_MM)} below the strip's underside (${mmFtIn(under)}) so it can draw air in.${d.slot?.[a.side] ? ` The slot is boxed in for ${mmFtIn(AC_CLOSE * 20)} over it, so the LED doesn't light the unit.` : ''}` })
     }
     else {
       out.push({ level: 'ok', title: `${a.pt} indoor unit has no band over it`, text: `Mount it with its top at least ${mmFtIn(AC_GAP_MM)} below the slab, at ${mmFtIn(SLAB_MM - AC_GAP_MM)} or lower.` })
@@ -476,9 +564,9 @@ export function ceilingChecks(plan: PlanData, d: CeilingDesign): CeilingCheck[] 
   const sweep = W(FAN_SWEEP_MM / 2 + 150)
   for (const e of plan.elec?.points ?? []) {
     if (e.room !== d.room || e.k !== 'fan') continue
-    const near = d.lights.filter(l => l.k !== 'cap' && Math.hypot(l.x - e.x, l.y - e.y) < sweep)
+    const near = d.lights.filter(l => l.k !== 'cap' && lightDist(l, e.x, e.y) < sweep)
     if (near.length) out.push({ level: 'warn', title: `Light${near.length > 1 ? 's' : ''} inside fan ${e.pt}'s sweep`, text: `${near.map(l => l.id).join(', ')} will flicker as the blades pass under ${near.length > 1 ? 'them' : 'it'}. Move ${near.length > 1 ? 'them' : 'it'} at least ${mmFtIn(FAN_SWEEP_MM / 2 + 150)} from the fan's centre.` })
-    else if (!inRaft(d, e.x, e.y)) out.push({ level: 'ok', title: `Fan ${e.pt} stays on the slab`, text: `It hangs from the existing slab hook with its usual downrod, and no light is inside its sweep.` })
+    else if (!inRaft(d, e.x, e.y)) out.push({ level: 'ok', title: `Fan ${e.pt} stays on the slab`, text: `It hangs from the existing slab hook with its usual downrod, and no light is inside its sweep, so nothing flickers.` })
   }
 
   // floating panel: clear of the sprinkler's spray, the detectors and the band; the fan passes through it

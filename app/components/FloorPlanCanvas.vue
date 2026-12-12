@@ -536,32 +536,39 @@ function drawCeiling(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number
   ctx.fillStyle = tint
   ctx.fill(band, 'evenodd')
   hatch(band, 'evenodd')
-  const opening = new Path2D()
-  poly(opening, outline)
-  // cove: an LED strip along the band's edge, glowing into the opening only
-  const coveLine = new Path2D()
-  for (const r of runs) poly(coveLine, r, false)
-  if (d.cove) {
-    ctx.save()
-    ctx.clip(opening)
-    ctx.strokeStyle = COVE_COLOR + '40'
-    ctx.lineWidth = Math.max(16 * px, 12)
-    ctx.stroke(coveLine)
-    ctx.restore()
-  }
-  // band edge: a firm line, the step down
+  // strip edge: a firm line, the step down from the slab
+  const edgeLine = new Path2D()
+  for (const r of runs) poly(edgeLine, r, false)
   ctx.strokeStyle = BAND_EDGE_COLOR
   ctx.lineWidth = Math.max(1.6 * px, 1)
-  ctx.stroke(coveLine)
-  if (d.cove) {
-    ctx.save()
-    ctx.clip(opening)
+  ctx.stroke(edgeLine)
+  // wall slots: the open gap at the wall, its LED washing light down the wall
+  for (const sl of ceilingSlots(props.plan, d)) {
+    const [sx, sy, sw, sh] = sl.rect
+    ctx.fillStyle = dark ? 'rgba(20,20,20,.85)' : 'rgba(64,64,64,.55)'
+    ctx.fillRect(sx, sy, sw, sh)
+    ctx.fillStyle = COVE_COLOR + '70'
+    ctx.fillRect(sx, sy, sw, sh)
     ctx.strokeStyle = COVE_COLOR
-    ctx.lineWidth = Math.max(5 * px, 3)
-    ctx.setLineDash([6 * px, 4 * px])
-    ctx.stroke(coveLine)
+    ctx.lineWidth = Math.max(4 * px, 2.5)
+    ctx.beginPath()
+    ctx.moveTo(...sl.a)
+    ctx.lineTo(...sl.b)
+    ctx.stroke()
+  }
+  // wall-wash profiles: a slim LED on the slab along a wall with no strip, broken at the sprinkler
+  for (const wr of ceilingWash(props.plan, d)) {
+    const [sx, sy, sw, sh] = wr.rect
+    ctx.fillStyle = COVE_COLOR + '45'
+    ctx.fillRect(sx, sy, sw, sh)
+    ctx.strokeStyle = COVE_COLOR
+    ctx.lineWidth = Math.max(3 * px, 2)
+    ctx.setLineDash([6 * px, 3 * px])
+    ctx.beginPath()
+    ctx.moveTo(...wr.a)
+    ctx.lineTo(...wr.b)
+    ctx.stroke()
     ctx.setLineDash([])
-    ctx.restore()
   }
   // floating panel: an island at the band's height, its hidden LED glowing on the slab all round it
   if (raft.length) {
@@ -595,7 +602,8 @@ function drawCeiling(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number
   const tagCol = dark ? '#fbbf24' : BAND_EDGE_COLOR
   // things a tag must not cover: the lights, and the wall-mounted AC units and switches under the band
   const avoid: [number, number][] = [
-    ...d.lights.map(l => [l.x, l.y] as [number, number]),
+    // a linear light: points every few inches along it
+    ...d.lights.flatMap(l => Array.from({ length: l.k === 'linear' ? 13 : 1 }, (_, i) => [l.x + ((l.x2 ?? l.x) - l.x) * i / 12, l.y + ((l.y2 ?? l.y) - l.y) * i / 12] as [number, number])),
     ...(props.plan.ac?.points ?? []).filter(a => a.room === d.room).map(a => [a.x, a.y] as [number, number]),
   ]
   for (const e of edges) {
@@ -646,6 +654,26 @@ function drawCeiling(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number
   const r = ceilR(px)
   for (const l of d.lights) {
     const on = l === ceilHot || props.highlight === `ceil:${l.id}`
+    if (l.k === 'linear') {
+      const x2 = l.x2 ?? l.x, y2 = l.y2 ?? l.y
+      ctx.save()
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.moveTo(l.x, l.y)
+      ctx.lineTo(x2, y2)
+      ctx.strokeStyle = COVE_COLOR + (on ? '70' : '38')
+      ctx.lineWidth = Math.max(on ? 22 * px : 14 * px, 9)
+      ctx.stroke()
+      ctx.lineCap = 'butt'
+      ctx.strokeStyle = dark ? '#0a0a0a' : '#262626'
+      ctx.lineWidth = Math.max(4.5 * px, 3.5)
+      ctx.stroke()
+      ctx.strokeStyle = '#fff7e0'
+      ctx.lineWidth = Math.max(1.6 * px, 1.2)
+      ctx.stroke()
+      ctx.restore()
+      continue
+    }
     if (on) {
       ctx.beginPath()
       ctx.arc(l.x, l.y, r * 1.9, 0, Math.PI * 2)
@@ -777,8 +805,8 @@ function ceilingAt(cx: number, cy: number) {
   const px = 1 / s
   let best: { l: CeilingLight, d: number } | null = null
   for (const l of props.ceiling.lights) {
-    const d = Math.hypot(l.x - x, l.y - y)
-    if (d < Math.max(ceilR(px) * 1.4, 10 * px) && (!best || d < best.d)) best = { l, d }
+    const d = lightDist(l, x, y)
+    if (d < Math.max(ceilR(px) * (l.k === 'linear' ? 0.8 : 1.4), 10 * px) && (!best || d < best.d)) best = { l, d }
   }
   return best?.l ?? null
 }

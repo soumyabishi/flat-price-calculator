@@ -18,12 +18,12 @@ const current = computed(() => (room.value ? CEILINGS[room.value] ?? null : null
 const qty = computed(() => (current.value ? ceilingQuantities(plan, current.value) : null))
 const total = computed(() => Object.values(CEILINGS).reduce((t, d) => {
   const q = ceilingQuantities(plan, d)
-  return { board: t.board + q.bandSqft + q.raftSqft, cove: t.cove + q.coveFt, lights: t.lights + q.downlights }
+  return { board: t.board + q.bandSqft + q.raftSqft, cove: t.cove + q.coveFt, lights: t.lights + q.lights }
 }, { board: 0, cove: 0, lights: 0 }))
 
 useHead(() => ({
   title: `FlatBuy — ${current.value ? `${ROOMS.find(r => r.id === room.value)?.name} ceiling` : 'All ceilings'} in 3D`,
-  meta: [{ name: 'description', content: 'Every false ceiling of Flat 06 in one 3D view: the bands, curved corners, floating panels and lights, room by room.' }],
+  meta: [{ name: 'description', content: 'Every false ceiling of Flat 06 in one 3D view: the glowing wall slots, strips and linear lights, room by room.' }],
 }))
 </script>
 
@@ -37,10 +37,10 @@ useHead(() => ({
         </h1>
         <p class="text-xs text-muted truncate">
           <template v-if="current && qty">
-            {{ ROOMS.find(r => r.id === room)?.name }} · {{ qty.bandSqft + qty.raftSqft }} sq ft board{{ qty.coveFt ? ` · ${qty.coveFt} ft LED` : '' }} · {{ qty.downlights }} lights
+            {{ ROOMS.find(r => r.id === room)?.name }} · {{ qty.bandSqft + qty.raftSqft }} sq ft board{{ qty.coveFt ? ` · ${qty.coveFt} ft LED` : '' }} · {{ qty.lights }} linear lights
           </template>
           <template v-else>
-            Flat 06 · {{ ROOMS.length }} rooms · {{ total.board }} sq ft board · {{ total.cove }} ft LED · {{ total.lights }} lights
+            Flat 06 · {{ ROOMS.length }} rooms · {{ total.board }} sq ft board · {{ total.cove }} ft LED · {{ total.lights }} linear lights
           </template>
         </p>
       </div>

@@ -33,8 +33,8 @@ const ceilingRooms = computed(() => Object.values(CEILINGS).map(d => ({
 const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
   bandSqft: t.bandSqft + r.q.bandSqft + r.q.raftSqft,
   coveFt: t.coveFt + r.q.coveFt,
-  downlights: t.downlights + r.q.downlights,
-}), { bandSqft: 0, coveFt: 0, downlights: 0 }))
+  lights: t.lights + r.q.lights,
+}), { bandSqft: 0, coveFt: 0, lights: 0 }))
 </script>
 
 <template>
@@ -194,7 +194,7 @@ const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
           </UButton>
         </div>
         <p class="text-sm text-muted mb-3">
-          A 2'0" band dropped 6" (underside at {{ mmFtIn(SLAB_MM - 150) }}) with a cove light and curved corners, the centre left at the {{ mmFtIn(SLAB_MM) }} slab, and a floating panel where one fits. No band on any sprinkler wall, and every detector stays on the slab.
+          A flat, minimal ceiling: the painted slab at {{ mmFtIn(SLAB_MM) }}, with a narrow strip dropped 6" (to {{ mmFtIn(SLAB_MM - 150) }}) along the walls and a glowing slot at the wall that washes light down it, plus two slim linear lights in each room. No strip on any sprinkler wall (a surface LED profile washes it instead), and every detector stays on the slab.
         </p>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
@@ -207,10 +207,10 @@ const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
                   Board
                 </th>
                 <th class="font-medium py-1.5 px-2 text-right">
-                  Cove
+                  Wall LED
                 </th>
                 <th class="font-medium py-1.5 ps-2 text-right">
-                  Lights
+                  Linear lights
                 </th>
               </tr>
             </thead>
@@ -228,7 +228,7 @@ const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
                   {{ r.q.coveFt ? `${r.q.coveFt} ft` : '—' }}
                 </td>
                 <td class="py-1.5 ps-2 text-right tabular-num">
-                  {{ r.q.downlights }}
+                  {{ r.q.lights }}
                 </td>
               </tr>
               <tr class="font-semibold text-highlighted">
@@ -242,7 +242,7 @@ const ceilingTotal = computed(() => ceilingRooms.value.reduce((t, r) => ({
                   {{ ceilingTotal.coveFt }} ft
                 </td>
                 <td class="py-1.5 ps-2 text-right tabular-num">
-                  {{ ceilingTotal.downlights }}
+                  {{ ceilingTotal.lights }}
                 </td>
               </tr>
             </tbody>
