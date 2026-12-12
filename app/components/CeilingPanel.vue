@@ -4,7 +4,7 @@
 import type { PlanData } from '~/types/floor-plan'
 import type { CeilSide, CeilingDesign } from '~/utils/ceiling'
 
-const props = defineProps<{ plan: PlanData, design: CeilingDesign }>()
+const props = defineProps<{ plan: PlanData, design: CeilingDesign, in3d?: boolean }>()
 const hot = defineModel<string | null>('hot', { default: null })
 
 const SIDES: CeilSide[] = ['n', 'e', 's', 'w']
@@ -20,6 +20,49 @@ const LEVEL = {
 
 <template>
   <div>
+    <section v-if="in3d" class="p-3">
+      <p class="text-xs font-semibold uppercase tracking-wide text-muted">
+        What you're seeing
+      </p>
+      <p class="mt-1 text-xs text-muted">
+        The room from below, as you'd see it standing or lying on the bed. The white strip lower along the walls is the band at {{ mmFtIn(bandUnderside(design)) }}; the glowing centre is the slab at {{ mmFtIn(SLAB_MM) }}, lit by the cove. Drag to look around.
+      </p>
+    </section>
+    <section v-else class="p-3">
+      <p class="text-xs font-semibold uppercase tracking-wide text-muted">
+        How to read the plan
+      </p>
+      <p class="mt-1 text-xs text-muted">
+        You're looking down through the ceiling. Switch to <strong class="text-highlighted">3D</strong> to see it from below.
+      </p>
+      <ul class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+        <li class="flex items-center gap-2">
+          <span class="size-4 shrink-0 rounded-sm ring ring-amber-700/60 key-band" />Lowered band, {{ mmFtIn(bandUnderside(design)) }}
+        </li>
+        <li class="flex items-center gap-2">
+          <span class="size-4 shrink-0 rounded-sm ring ring-default bg-default" />Slab, {{ mmFtIn(SLAB_MM) }}
+        </li>
+        <li v-if="design.cove" class="flex items-center gap-2">
+          <span class="w-4 shrink-0 border-t-2 border-dashed border-amber-500" />Cove light (LED strip)
+        </li>
+        <li class="flex items-center gap-2">
+          <span class="size-3.5 shrink-0 rounded-full bg-amber-50 ring-2 ring-amber-700 grid place-items-center"><span class="size-1.5 rounded-full bg-amber-700" /></span>Downlight
+        </li>
+        <li class="flex items-center gap-2">
+          <span class="size-3.5 shrink-0 rounded-full" :style="{ background: FIRE_KINDS.smoke.color }" />Smoke / heat detector
+        </li>
+        <li class="flex items-center gap-2">
+          <span class="size-3.5 shrink-0 rounded" :style="{ background: FF_KINDS.sprinkler.color }" />Sprinkler (on the wall)
+        </li>
+        <li class="flex items-center gap-2">
+          <span class="w-4 h-2 shrink-0 rounded-sm ring" :style="{ boxShadow: `inset 0 0 0 1.5px ${AC_KINDS.ac.color}` }" />AC indoor unit
+        </li>
+        <li class="flex items-center gap-2">
+          <UIcon name="i-ph-fan" class="size-4 shrink-0 text-sky-600" />Ceiling fan
+        </li>
+      </ul>
+    </section>
+
     <section class="p-3">
       <p class="text-xs font-semibold uppercase tracking-wide text-muted">
         Heights
@@ -162,3 +205,9 @@ const LEVEL = {
     </section>
   </div>
 </template>
+
+<style scoped>
+.key-band {
+  background: repeating-linear-gradient(135deg, rgba(161, 98, 7, .35) 0 1.5px, rgba(180, 140, 80, .16) 1.5px 5px);
+}
+</style>

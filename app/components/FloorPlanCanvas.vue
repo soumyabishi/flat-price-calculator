@@ -366,7 +366,7 @@ function draw() {
     ctx.restore()
   }
   // ceiling view: the furniture stays as a faint guide to where the lights fall
-  if (props.ceiling) ctx.globalAlpha = 0.3
+  if (props.ceiling) ctx.globalAlpha = 0.18
   for (const o of Object.values(props.interiors)) drawInteriorItems(ctx, o, px, p)
   ctx.globalAlpha = 1
 
@@ -435,11 +435,22 @@ function draw() {
 
   // false ceiling: band, cove, heights, lights and the room's fans
   if (props.ceiling) {
-    // neighbouring rooms' bands, faint, so open-plan bulkheads read across the rooms
-    ctx.globalAlpha = 0.45
-    for (const d of Object.values(CEILINGS)) if (d.room !== props.ceiling.room) drawCeiling(ctx, d, px, p, false)
-    ctx.globalAlpha = 1
+    // everything outside this room fades back, so only its ceiling reads
+    const room = props.plan.rooms.find(r => r.id === props.ceiling!.room)
+    if (room) {
+      const [rx = 0, ry = 0, rw = 0, rh = 0] = room.rect
+      const m = 12 // keep the room's own walls crisp
+      const veil = new Path2D()
+      veil.rect(-1e5, -1e5, 2e5, 2e5)
+      veil.rect(rx - m, ry - m, rw + 2 * m, rh + 2 * m)
+      ctx.save()
+      ctx.globalAlpha = 0.82
+      ctx.fillStyle = p.bg
+      ctx.fill(veil, 'evenodd')
+      ctx.restore()
+    }
     drawCeiling(ctx, props.ceiling, px, p)
+    drawCeilingServices(ctx, props.ceiling, px, p)
   }
 
   // phone, TV, internet and intercom: conduit routes, junction box, outlets
@@ -490,7 +501,7 @@ function heightTag(ctx: CanvasRenderingContext2D, t: string, x: number, y: numbe
   ctx.restore()
 }
 
-function drawCeiling(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number, p: ReturnType<typeof palette>, full = true) {
+function drawCeiling(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number, p: ReturnType<typeof palette>) {
   const dark = colorMode.value === 'dark'
   const [x, y, w, h] = ceilingRect(props.plan, d)
   const [ix, iy, iw, ih] = ceilingInner(props.plan, d)
@@ -541,10 +552,6 @@ function drawCeiling(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number
     ctx.setLineDash([6 * px, 4 * px])
     ctx.stroke(seg)
     ctx.setLineDash([])
-  }
-  if (!full) {
-    ctx.restore()
-    return
   }
   // heights: the band on each side, the slab in the middle
   const under = mmFtIn(bandUnderside(d))
@@ -649,6 +656,72 @@ function drawCeiling(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number
         ctx.stroke()
       }
     }
+  }
+  ctx.restore()
+}
+
+// the room's own detectors, sprinkler and AC: just the symbols and a word each, no cables or pipes
+function drawCeilingServices(ctx: CanvasRenderingContext2D, d: CeilingDesign, px: number, p: ReturnType<typeof palette>) {
+  const fs = Math.min(Math.max(9 * px, 6), 12 * px)
+  const label = (t: string, x: number, y: number, col: string) => {
+    ctx.save()
+    ctx.font = `700 ${fs}px ${FONT}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'top'
+    ctx.lineWidth = 3 * px
+    ctx.strokeStyle = p.bg
+    ctx.strokeText(t, x, y)
+    ctx.fillStyle = col
+    ctx.fillText(t, x, y)
+    ctx.restore()
+  }
+  ctx.save()
+  for (const f of props.plan.fire?.points ?? []) {
+    if (f.room !== d.room || (f.k !== 'smoke' && f.k !== 'heat')) continue
+    const k = FIRE_KINDS[f.k]
+    const r = fireR(px, f) * 0.85
+    ctx.beginPath()
+    ctx.arc(f.x, f.y, r, 0, Math.PI * 2)
+    ctx.fillStyle = k.color
+    ctx.fill()
+    ctx.lineWidth = 2 * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+    glyph(ctx, FIRE_ICON[f.k], f.x, f.y, r * 1.3, '#fff')
+    label(f.k === 'smoke' ? 'Smoke detector' : 'Heat detector', f.x, f.y + r + 2 * px, k.color)
+  }
+  for (const f of props.plan.firefighting?.points ?? []) {
+    if (f.room !== d.room || f.k !== 'sprinkler') continue
+    const k = FF_KINDS[f.k]
+    const r = ffR(px) * 0.85
+    const { x, y } = ffCentre(f, px)
+    ctx.beginPath()
+    ctx.roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.35)
+    ctx.fillStyle = k.color
+    ctx.fill()
+    ctx.lineWidth = 2 * px
+    ctx.strokeStyle = p.bg
+    ctx.stroke()
+    glyph(ctx, FF_ICON[f.k], x, y, r * 1.3, '#fff')
+    label('Sprinkler', x, y + r + 2 * px, k.color)
+  }
+  for (const a of props.plan.ac?.points ?? []) {
+    if (a.room !== d.room || a.k !== 'ac' || !a.side) continue
+    // the indoor unit: about 1 m long, 220 mm deep, on its wall
+    const [nx, ny] = INTO[a.side]
+    const along = a.side === 'n' || a.side === 's'
+    const L = 100, D = 22
+    const cx = a.x + nx * D / 2, cy = a.y + ny * D / 2
+    const [w, h] = along ? [L, D] : [D, L]
+    const col = AC_KINDS.ac.color
+    ctx.beginPath()
+    ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 4)
+    ctx.fillStyle = col + '30'
+    ctx.fill()
+    ctx.lineWidth = 1.6 * px
+    ctx.strokeStyle = col
+    ctx.stroke()
+    label(`AC ${a.pt?.replace('AC', '') ?? ''}`.trim(), cx + nx * (D / 2 + 2), cy + ny * (D / 2 + 2) - (ny < 0 ? fs + 2 : 0), col)
   }
   ctx.restore()
 }
@@ -1918,6 +1991,7 @@ function drawInteriorItems(ctx: CanvasRenderingContext2D, o: InteriorOption, px:
     zone: 'transparent', chair: 'transparent', round: 'transparent',
   }
   ctx.save()
+  const base = ctx.globalAlpha // the ceiling view draws the furniture faint
   ctx.lineJoin = 'round'
   for (const it of o.items) {
     const [x, y, w, h] = it.rect
@@ -1933,9 +2007,9 @@ function drawInteriorItems(ctx: CanvasRenderingContext2D, o: InteriorOption, px:
     else if (ROUND_ITEMS.has(it.k)) ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2)
     else ctx.roundRect(x, y, w, h, Math.min(2, w / 4, h / 4))
     ctx.fillStyle = FILL[it.k] ?? fill
-    ctx.globalAlpha = it.optional ? 0.55 : 1
+    ctx.globalAlpha = base * (it.optional ? 0.55 : 1)
     ctx.fill()
-    ctx.globalAlpha = 1
+    ctx.globalAlpha = base
     ctx.stroke()
     ctx.setLineDash([])
 

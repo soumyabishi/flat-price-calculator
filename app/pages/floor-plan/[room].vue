@@ -14,17 +14,23 @@ watch(roomId, () => (optionId.value = interior.value?.chosen ?? ''))
 const option = computed(() => interior.value?.options.find(o => o.id === optionId.value) ?? interior.value?.options[0] ?? null)
 const interiors = computed(() => (option.value ? { [roomId.value]: option.value } : {}))
 
-// floor or ceiling view; ?view=ceiling opens the room's false ceiling plan
+// floor plan, ceiling plan, or the ceiling in 3D; ?view=ceiling / ?view=3d
+type Mode = 'floor' | 'ceiling' | '3d'
 const router = useRouter()
 const ceiling = computed(() => CEILINGS[roomId.value] ?? null)
-const mode = computed({
-  get: () => (route.query.view === 'ceiling' && ceiling.value ? 'ceiling' : 'floor'),
-  set: (v: 'floor' | 'ceiling') => router.replace({ query: { ...route.query, view: v === 'ceiling' ? 'ceiling' : undefined } }),
+const mode = computed<Mode>({
+  get: () => (ceiling.value && (route.query.view === 'ceiling' || route.query.view === '3d') ? route.query.view : 'floor'),
+  set: v => router.replace({ query: { ...route.query, view: v === 'floor' ? undefined : v } }),
 })
-const isCeil = computed(() => mode.value === 'ceiling')
+const isCeil = computed(() => mode.value !== 'floor')
+const MODES: { k: Mode, label: string, icon: string }[] = [
+  { k: 'floor', label: 'Floor', icon: 'i-ph-armchair' },
+  { k: 'ceiling', label: 'Ceiling', icon: 'i-ph-lamp-pendant' },
+  { k: '3d', label: '3D', icon: 'i-ph-cube' },
+]
 
 useHead(() => ({
-  title: `FlatBuy — ${room.value?.name ?? 'Room'} ${route.query.view === 'ceiling' ? 'ceiling' : 'interior'} plan`,
+  title: `FlatBuy — ${room.value?.name ?? 'Room'} ${route.query.view === 'ceiling' ? 'ceiling plan' : route.query.view === '3d' ? 'ceiling in 3D' : 'interior plan'}`,
   meta: [{ name: 'description', content: `Interior plan for ${room.value?.name ?? 'a room'} of Flat 06: furniture sizes, clearances and the switch points to keep, move or add.` }],
 }))
 
@@ -78,24 +84,16 @@ function onSettle(k: SheetSnap, h: number) {
       </div>
       <UFieldGroup v-if="ceiling" size="sm">
         <UButton
-          icon="i-ph-armchair"
-          :color="isCeil ? 'neutral' : 'primary'"
-          :variant="isCeil ? 'outline' : 'solid'"
-          :aria-pressed="!isCeil"
-          aria-label="Floor plan"
-          @click="mode = 'floor'"
+          v-for="m in MODES"
+          :key="m.k"
+          :icon="m.icon"
+          :color="mode === m.k ? 'primary' : 'neutral'"
+          :variant="mode === m.k ? 'solid' : 'outline'"
+          :aria-pressed="mode === m.k"
+          :aria-label="m.label"
+          @click="mode = m.k"
         >
-          <span class="hidden sm:inline">Floor</span>
-        </UButton>
-        <UButton
-          icon="i-ph-lamp-pendant"
-          :color="isCeil ? 'primary' : 'neutral'"
-          :variant="isCeil ? 'solid' : 'outline'"
-          :aria-pressed="isCeil"
-          aria-label="Ceiling plan"
-          @click="mode = 'ceiling'"
-        >
-          <span class="hidden sm:inline">Ceiling</span>
+          <span class="hidden sm:inline">{{ m.label }}</span>
         </UButton>
       </UFieldGroup>
       <UButton
@@ -133,7 +131,11 @@ function onSettle(k: SheetSnap, h: number) {
         class="absolute inset-x-0 top-0 bottom-[76px] sm:bottom-0 sm:transition-[right] sm:duration-500 sm:ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
         :class="panelOpen ? 'sm:right-[22rem]' : 'sm:right-0'"
       >
+        <ClientOnly v-if="mode === '3d' && ceiling">
+          <LazyCeilingView3D :plan="plan" :design="ceiling" :option="option" />
+        </ClientOnly>
         <FloorPlanCanvas
+          v-else
           ref="view"
           :plan="plan"
           :focus="roomId"
@@ -141,15 +143,12 @@ function onSettle(k: SheetSnap, h: number) {
           :highlight="hot"
           :show-dims="showDims && !isCeil"
           :ceiling="isCeil ? ceiling : null"
-          :show-fire="isCeil"
-          :show-ff="isCeil"
-          :show-ac="isCeil"
           show-furniture
           show-labels
           @hot="hot = $event"
         />
-        <PlanCompass class="absolute z-[5] pointer-events-none select-none left-2 top-2 sm:top-auto sm:left-3 sm:bottom-3" :size="56" />
-        <div class="absolute z-20 hidden sm:flex flex-col items-center gap-1.5 right-3 bottom-3">
+        <PlanCompass v-if="mode !== '3d'" class="absolute z-[5] pointer-events-none select-none left-2 top-2 sm:top-auto sm:left-3 sm:bottom-3" :size="56" />
+        <div v-if="mode !== '3d'" class="absolute z-20 hidden sm:flex flex-col items-center gap-1.5 right-3 bottom-3">
           <div class="flex flex-col items-center rounded-xl shadow-lg ring ring-default plan-panel backdrop-blur overflow-hidden">
             <UButton icon="i-ph-plus" color="neutral" variant="ghost" size="md" class="rounded-none" aria-label="Zoom in" @click="view?.zoomIn()" />
             <div class="h-px w-full bg-inverted/20 dark:bg-white/10" />
@@ -172,7 +171,7 @@ function onSettle(k: SheetSnap, h: number) {
         panel-class="sm:bottom-3 sm:right-3 sm:top-3 sm:w-[21rem]"
         @settle="onSettle"
       >
-        <CeilingPanel v-if="isCeil && ceiling" v-model:hot="hot" :plan="plan" :design="ceiling" />
+        <CeilingPanel v-if="isCeil && ceiling" v-model:hot="hot" :plan="plan" :design="ceiling" :in3d="mode === '3d'" />
         <template v-else>
         <section class="p-3">
           <div class="flex items-center justify-between gap-2">
